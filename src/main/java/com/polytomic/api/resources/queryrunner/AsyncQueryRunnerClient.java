@@ -130,6 +130,10 @@ public class AsyncQueryRunnerClient {
      * <p>Results may be paginated across multiple blobs. When that happens, use the
      * opaque <code>links.next</code> and <code>links.previous</code> URLs exactly as returned. Do not try to
      * construct the <code>page</code> token yourself.</p>
+     * <p>Non-finite numeric results use JSON strings: <code>&quot;NaN&quot;</code>, <code>&quot;Infinity&quot;</code>, and
+     * <code>&quot;-Infinity&quot;</code>. Finite numbers remain JSON numbers, and SQL NULL remains <code>null</code>.
+     * This also applies inside lists, structs, and maps. These strings are
+     * indistinguishable from literal text with the same spelling.</p>
      * <p>If the query is still running, the response may include only status metadata.
      * The terminal statuses are <code>done</code>, <code>failed</code>, and <code>unknown</code>. An <code>unknown</code> status
      * means execution started, but its durable terminal result was lost or expired.
@@ -156,6 +160,10 @@ public class AsyncQueryRunnerClient {
      * <p>Results may be paginated across multiple blobs. When that happens, use the
      * opaque <code>links.next</code> and <code>links.previous</code> URLs exactly as returned. Do not try to
      * construct the <code>page</code> token yourself.</p>
+     * <p>Non-finite numeric results use JSON strings: <code>&quot;NaN&quot;</code>, <code>&quot;Infinity&quot;</code>, and
+     * <code>&quot;-Infinity&quot;</code>. Finite numbers remain JSON numbers, and SQL NULL remains <code>null</code>.
+     * This also applies inside lists, structs, and maps. These strings are
+     * indistinguishable from literal text with the same spelling.</p>
      * <p>If the query is still running, the response may include only status metadata.
      * The terminal statuses are <code>done</code>, <code>failed</code>, and <code>unknown</code>. An <code>unknown</code> status
      * means execution started, but its durable terminal result was lost or expired.
@@ -183,6 +191,10 @@ public class AsyncQueryRunnerClient {
      * <p>Results may be paginated across multiple blobs. When that happens, use the
      * opaque <code>links.next</code> and <code>links.previous</code> URLs exactly as returned. Do not try to
      * construct the <code>page</code> token yourself.</p>
+     * <p>Non-finite numeric results use JSON strings: <code>&quot;NaN&quot;</code>, <code>&quot;Infinity&quot;</code>, and
+     * <code>&quot;-Infinity&quot;</code>. Finite numbers remain JSON numbers, and SQL NULL remains <code>null</code>.
+     * This also applies inside lists, structs, and maps. These strings are
+     * indistinguishable from literal text with the same spelling.</p>
      * <p>If the query is still running, the response may include only status metadata.
      * The terminal statuses are <code>done</code>, <code>failed</code>, and <code>unknown</code>. An <code>unknown</code> status
      * means execution started, but its durable terminal result was lost or expired.
@@ -209,6 +221,10 @@ public class AsyncQueryRunnerClient {
      * <p>Results may be paginated across multiple blobs. When that happens, use the
      * opaque <code>links.next</code> and <code>links.previous</code> URLs exactly as returned. Do not try to
      * construct the <code>page</code> token yourself.</p>
+     * <p>Non-finite numeric results use JSON strings: <code>&quot;NaN&quot;</code>, <code>&quot;Infinity&quot;</code>, and
+     * <code>&quot;-Infinity&quot;</code>. Finite numbers remain JSON numbers, and SQL NULL remains <code>null</code>.
+     * This also applies inside lists, structs, and maps. These strings are
+     * indistinguishable from literal text with the same spelling.</p>
      * <p>If the query is still running, the response may include only status metadata.
      * The terminal statuses are <code>done</code>, <code>failed</code>, and <code>unknown</code>. An <code>unknown</code> status
      * means execution started, but its durable terminal result was lost or expired.

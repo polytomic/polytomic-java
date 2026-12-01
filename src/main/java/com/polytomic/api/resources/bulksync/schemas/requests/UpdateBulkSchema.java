@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.polytomic.api.core.ObjectMappers;
+import com.polytomic.api.resources.bulksync.schemas.types.UpdateBulkSchemaDeletePropagation;
 import com.polytomic.api.types.BulkFilter;
 import com.polytomic.api.types.UpdateBulkField;
 import java.time.OffsetDateTime;
@@ -25,6 +26,8 @@ import java.util.Optional;
 @JsonDeserialize(builder = UpdateBulkSchema.Builder.class)
 public final class UpdateBulkSchema {
     private final Optional<OffsetDateTime> dataCutoffTimestamp;
+
+    private final Optional<UpdateBulkSchemaDeletePropagation> deletePropagation;
 
     private final Optional<Boolean> disableDataCutoff;
 
@@ -48,6 +51,7 @@ public final class UpdateBulkSchema {
 
     private UpdateBulkSchema(
             Optional<OffsetDateTime> dataCutoffTimestamp,
+            Optional<UpdateBulkSchemaDeletePropagation> deletePropagation,
             Optional<Boolean> disableDataCutoff,
             Optional<Boolean> enabled,
             Optional<List<String>> excludedFields,
@@ -59,6 +63,7 @@ public final class UpdateBulkSchema {
             Optional<String> userOutputName,
             Map<String, Object> additionalProperties) {
         this.dataCutoffTimestamp = dataCutoffTimestamp;
+        this.deletePropagation = deletePropagation;
         this.disableDataCutoff = disableDataCutoff;
         this.enabled = enabled;
         this.excludedFields = excludedFields;
@@ -77,6 +82,14 @@ public final class UpdateBulkSchema {
     @JsonProperty("data_cutoff_timestamp")
     public Optional<OffsetDateTime> getDataCutoffTimestamp() {
         return dataCutoffTimestamp;
+    }
+
+    /**
+     * @return Per-schema delete propagation: inherit uses the destination setting, soft marks deleted rows, and hard removes them. Requires a destination that supports the selected mode. Omit to keep the current value; send inherit to reset it.
+     */
+    @JsonProperty("delete_propagation")
+    public Optional<UpdateBulkSchemaDeletePropagation> getDeletePropagation() {
+        return deletePropagation;
     }
 
     /**
@@ -164,6 +177,7 @@ public final class UpdateBulkSchema {
 
     private boolean equalTo(UpdateBulkSchema other) {
         return dataCutoffTimestamp.equals(other.dataCutoffTimestamp)
+                && deletePropagation.equals(other.deletePropagation)
                 && disableDataCutoff.equals(other.disableDataCutoff)
                 && enabled.equals(other.enabled)
                 && excludedFields.equals(other.excludedFields)
@@ -179,6 +193,7 @@ public final class UpdateBulkSchema {
     public int hashCode() {
         return Objects.hash(
                 this.dataCutoffTimestamp,
+                this.deletePropagation,
                 this.disableDataCutoff,
                 this.enabled,
                 this.excludedFields,
@@ -202,6 +217,8 @@ public final class UpdateBulkSchema {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Builder {
         private Optional<OffsetDateTime> dataCutoffTimestamp = Optional.empty();
+
+        private Optional<UpdateBulkSchemaDeletePropagation> deletePropagation = Optional.empty();
 
         private Optional<Boolean> disableDataCutoff = Optional.empty();
 
@@ -227,6 +244,7 @@ public final class UpdateBulkSchema {
 
         public Builder from(UpdateBulkSchema other) {
             dataCutoffTimestamp(other.getDataCutoffTimestamp());
+            deletePropagation(other.getDeletePropagation());
             disableDataCutoff(other.getDisableDataCutoff());
             enabled(other.getEnabled());
             excludedFields(other.getExcludedFields());
@@ -250,6 +268,20 @@ public final class UpdateBulkSchema {
 
         public Builder dataCutoffTimestamp(OffsetDateTime dataCutoffTimestamp) {
             this.dataCutoffTimestamp = Optional.ofNullable(dataCutoffTimestamp);
+            return this;
+        }
+
+        /**
+         * <p>Per-schema delete propagation: inherit uses the destination setting, soft marks deleted rows, and hard removes them. Requires a destination that supports the selected mode. Omit to keep the current value; send inherit to reset it.</p>
+         */
+        @JsonSetter(value = "delete_propagation", nulls = Nulls.SKIP)
+        public Builder deletePropagation(Optional<UpdateBulkSchemaDeletePropagation> deletePropagation) {
+            this.deletePropagation = deletePropagation;
+            return this;
+        }
+
+        public Builder deletePropagation(UpdateBulkSchemaDeletePropagation deletePropagation) {
+            this.deletePropagation = Optional.ofNullable(deletePropagation);
             return this;
         }
 
@@ -382,6 +414,7 @@ public final class UpdateBulkSchema {
         public UpdateBulkSchema build() {
             return new UpdateBulkSchema(
                     dataCutoffTimestamp,
+                    deletePropagation,
                     disableDataCutoff,
                     enabled,
                     excludedFields,
@@ -397,6 +430,7 @@ public final class UpdateBulkSchema {
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
             if (key.equalsIgnoreCase("data_cutoff_timestamp")
+                    || key.equalsIgnoreCase("delete_propagation")
                     || key.equalsIgnoreCase("disable_data_cutoff")
                     || key.equalsIgnoreCase("enabled")
                     || key.equalsIgnoreCase("excluded_fields")

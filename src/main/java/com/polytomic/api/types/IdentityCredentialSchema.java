@@ -35,6 +35,8 @@ public final class IdentityCredentialSchema {
 
     private final Optional<String> oauthResource;
 
+    private final Optional<IdentityCredentialSupportAccessSchema> supportAccess;
+
     private final Map<String, Object> additionalProperties;
 
     private IdentityCredentialSchema(
@@ -45,6 +47,7 @@ public final class IdentityCredentialSchema {
             Optional<String> mode,
             Optional<String> oauthClientId,
             Optional<String> oauthResource,
+            Optional<IdentityCredentialSupportAccessSchema> supportAccess,
             Map<String, Object> additionalProperties) {
         this.apiKeyProfile = apiKeyProfile;
         this.expiresAt = expiresAt;
@@ -53,6 +56,7 @@ public final class IdentityCredentialSchema {
         this.mode = mode;
         this.oauthClientId = oauthClientId;
         this.oauthResource = oauthResource;
+        this.supportAccess = supportAccess;
         this.additionalProperties = additionalProperties;
     }
 
@@ -112,6 +116,14 @@ public final class IdentityCredentialSchema {
         return oauthResource;
     }
 
+    /**
+     * @return Authoritative request and support principal for temporary support access
+     */
+    @JsonProperty("support_access")
+    public Optional<IdentityCredentialSupportAccessSchema> getSupportAccess() {
+        return supportAccess;
+    }
+
     @java.lang.Override
     public boolean equals(Object other) {
         if (this == other) return true;
@@ -130,7 +142,8 @@ public final class IdentityCredentialSchema {
                 && method.equals(other.method)
                 && mode.equals(other.mode)
                 && oauthClientId.equals(other.oauthClientId)
-                && oauthResource.equals(other.oauthResource);
+                && oauthResource.equals(other.oauthResource)
+                && supportAccess.equals(other.supportAccess);
     }
 
     @java.lang.Override
@@ -142,7 +155,8 @@ public final class IdentityCredentialSchema {
                 this.method,
                 this.mode,
                 this.oauthClientId,
-                this.oauthResource);
+                this.oauthResource,
+                this.supportAccess);
     }
 
     @java.lang.Override
@@ -170,6 +184,8 @@ public final class IdentityCredentialSchema {
 
         private Optional<String> oauthResource = Optional.empty();
 
+        private Optional<IdentityCredentialSupportAccessSchema> supportAccess = Optional.empty();
+
         private Map<String, Object> additionalProperties = new HashMap<>();
 
         private Builder() {}
@@ -182,6 +198,7 @@ public final class IdentityCredentialSchema {
             mode(other.getMode());
             oauthClientId(other.getOauthClientId());
             oauthResource(other.getOauthResource());
+            supportAccess(other.getSupportAccess());
             return this;
         }
 
@@ -283,9 +300,31 @@ public final class IdentityCredentialSchema {
             return this;
         }
 
+        /**
+         * <p>Authoritative request and support principal for temporary support access</p>
+         */
+        @JsonSetter(value = "support_access", nulls = Nulls.SKIP)
+        public Builder supportAccess(Optional<IdentityCredentialSupportAccessSchema> supportAccess) {
+            this.supportAccess = supportAccess;
+            return this;
+        }
+
+        public Builder supportAccess(IdentityCredentialSupportAccessSchema supportAccess) {
+            this.supportAccess = Optional.ofNullable(supportAccess);
+            return this;
+        }
+
         public IdentityCredentialSchema build() {
             return new IdentityCredentialSchema(
-                    apiKeyProfile, expiresAt, harbor, method, mode, oauthClientId, oauthResource, additionalProperties);
+                    apiKeyProfile,
+                    expiresAt,
+                    harbor,
+                    method,
+                    mode,
+                    oauthClientId,
+                    oauthResource,
+                    supportAccess,
+                    additionalProperties);
         }
 
         @JsonAnySetter
@@ -296,7 +335,8 @@ public final class IdentityCredentialSchema {
                     || key.equalsIgnoreCase("method")
                     || key.equalsIgnoreCase("mode")
                     || key.equalsIgnoreCase("oauth_client_id")
-                    || key.equalsIgnoreCase("oauth_resource")) {
+                    || key.equalsIgnoreCase("oauth_resource")
+                    || key.equalsIgnoreCase("support_access")) {
                 return;
             }
             this.additionalProperties.put(key, value);

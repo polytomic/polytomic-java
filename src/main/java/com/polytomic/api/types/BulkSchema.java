@@ -24,6 +24,8 @@ import java.util.Optional;
 public final class BulkSchema {
     private final Optional<OffsetDateTime> dataCutoffTimestamp;
 
+    private final Optional<BulkSchemaDeletePropagation> deletePropagation;
+
     private final Optional<String> destinationHistoryOutputName;
 
     private final Optional<Boolean> disableDataCutoff;
@@ -52,6 +54,7 @@ public final class BulkSchema {
 
     private BulkSchema(
             Optional<OffsetDateTime> dataCutoffTimestamp,
+            Optional<BulkSchemaDeletePropagation> deletePropagation,
             Optional<String> destinationHistoryOutputName,
             Optional<Boolean> disableDataCutoff,
             Optional<Boolean> enabled,
@@ -66,6 +69,7 @@ public final class BulkSchema {
             Optional<String> userOutputName,
             Map<String, Object> additionalProperties) {
         this.dataCutoffTimestamp = dataCutoffTimestamp;
+        this.deletePropagation = deletePropagation;
         this.destinationHistoryOutputName = destinationHistoryOutputName;
         this.disableDataCutoff = disableDataCutoff;
         this.enabled = enabled;
@@ -87,6 +91,14 @@ public final class BulkSchema {
     @JsonProperty("data_cutoff_timestamp")
     public Optional<OffsetDateTime> getDataCutoffTimestamp() {
         return dataCutoffTimestamp;
+    }
+
+    /**
+     * @return Per-schema delete propagation: inherit uses the destination setting, soft marks deleted rows, and hard removes them. Requires a destination that supports the selected mode. Always present in responses; when patching, omit it to keep the current value or send inherit to reset it.
+     */
+    @JsonProperty("delete_propagation")
+    public Optional<BulkSchemaDeletePropagation> getDeletePropagation() {
+        return deletePropagation;
     }
 
     /**
@@ -198,6 +210,7 @@ public final class BulkSchema {
 
     private boolean equalTo(BulkSchema other) {
         return dataCutoffTimestamp.equals(other.dataCutoffTimestamp)
+                && deletePropagation.equals(other.deletePropagation)
                 && destinationHistoryOutputName.equals(other.destinationHistoryOutputName)
                 && disableDataCutoff.equals(other.disableDataCutoff)
                 && enabled.equals(other.enabled)
@@ -216,6 +229,7 @@ public final class BulkSchema {
     public int hashCode() {
         return Objects.hash(
                 this.dataCutoffTimestamp,
+                this.deletePropagation,
                 this.destinationHistoryOutputName,
                 this.disableDataCutoff,
                 this.enabled,
@@ -242,6 +256,8 @@ public final class BulkSchema {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Builder {
         private Optional<OffsetDateTime> dataCutoffTimestamp = Optional.empty();
+
+        private Optional<BulkSchemaDeletePropagation> deletePropagation = Optional.empty();
 
         private Optional<String> destinationHistoryOutputName = Optional.empty();
 
@@ -273,6 +289,7 @@ public final class BulkSchema {
 
         public Builder from(BulkSchema other) {
             dataCutoffTimestamp(other.getDataCutoffTimestamp());
+            deletePropagation(other.getDeletePropagation());
             destinationHistoryOutputName(other.getDestinationHistoryOutputName());
             disableDataCutoff(other.getDisableDataCutoff());
             enabled(other.getEnabled());
@@ -299,6 +316,20 @@ public final class BulkSchema {
 
         public Builder dataCutoffTimestamp(OffsetDateTime dataCutoffTimestamp) {
             this.dataCutoffTimestamp = Optional.ofNullable(dataCutoffTimestamp);
+            return this;
+        }
+
+        /**
+         * <p>Per-schema delete propagation: inherit uses the destination setting, soft marks deleted rows, and hard removes them. Requires a destination that supports the selected mode. Always present in responses; when patching, omit it to keep the current value or send inherit to reset it.</p>
+         */
+        @JsonSetter(value = "delete_propagation", nulls = Nulls.SKIP)
+        public Builder deletePropagation(Optional<BulkSchemaDeletePropagation> deletePropagation) {
+            this.deletePropagation = deletePropagation;
+            return this;
+        }
+
+        public Builder deletePropagation(BulkSchemaDeletePropagation deletePropagation) {
+            this.deletePropagation = Optional.ofNullable(deletePropagation);
             return this;
         }
 
@@ -473,6 +504,7 @@ public final class BulkSchema {
         public BulkSchema build() {
             return new BulkSchema(
                     dataCutoffTimestamp,
+                    deletePropagation,
                     destinationHistoryOutputName,
                     disableDataCutoff,
                     enabled,
@@ -491,6 +523,7 @@ public final class BulkSchema {
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
             if (key.equalsIgnoreCase("data_cutoff_timestamp")
+                    || key.equalsIgnoreCase("delete_propagation")
                     || key.equalsIgnoreCase("destination_history_output_name")
                     || key.equalsIgnoreCase("disable_data_cutoff")
                     || key.equalsIgnoreCase("enabled")

@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.polytomic.api.core.ObjectMappers;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -23,20 +24,28 @@ import java.util.Optional;
 public final class BulkSyncSourceStatus {
     private final Optional<String> cacheStatus;
 
+    private final Optional<List<String>> errors;
+
     private final Optional<OffsetDateTime> lastRefreshFinished;
 
     private final Optional<OffsetDateTime> lastRefreshStarted;
+
+    private final Optional<List<SchemaSchemaError>> schemaErrors;
 
     private final Map<String, Object> additionalProperties;
 
     private BulkSyncSourceStatus(
             Optional<String> cacheStatus,
+            Optional<List<String>> errors,
             Optional<OffsetDateTime> lastRefreshFinished,
             Optional<OffsetDateTime> lastRefreshStarted,
+            Optional<List<SchemaSchemaError>> schemaErrors,
             Map<String, Object> additionalProperties) {
         this.cacheStatus = cacheStatus;
+        this.errors = errors;
         this.lastRefreshFinished = lastRefreshFinished;
         this.lastRefreshStarted = lastRefreshStarted;
+        this.schemaErrors = schemaErrors;
         this.additionalProperties = additionalProperties;
     }
 
@@ -46,6 +55,14 @@ public final class BulkSyncSourceStatus {
     @JsonProperty("cache_status")
     public Optional<String> getCacheStatus() {
         return cacheStatus;
+    }
+
+    /**
+     * @return Connection-wide errors from the most recently completed schema refresh, retained while a new refresh is in progress. Omitted when empty.
+     */
+    @JsonProperty("errors")
+    public Optional<List<String>> getErrors() {
+        return errors;
     }
 
     /**
@@ -64,6 +81,14 @@ public final class BulkSyncSourceStatus {
         return lastRefreshStarted;
     }
 
+    /**
+     * @return Errors for individual schemas from the most recently completed schema refresh, identified by schema_id and retained while a new refresh is in progress. Omitted when empty.
+     */
+    @JsonProperty("schema_errors")
+    public Optional<List<SchemaSchemaError>> getSchemaErrors() {
+        return schemaErrors;
+    }
+
     @java.lang.Override
     public boolean equals(Object other) {
         if (this == other) return true;
@@ -77,13 +102,16 @@ public final class BulkSyncSourceStatus {
 
     private boolean equalTo(BulkSyncSourceStatus other) {
         return cacheStatus.equals(other.cacheStatus)
+                && errors.equals(other.errors)
                 && lastRefreshFinished.equals(other.lastRefreshFinished)
-                && lastRefreshStarted.equals(other.lastRefreshStarted);
+                && lastRefreshStarted.equals(other.lastRefreshStarted)
+                && schemaErrors.equals(other.schemaErrors);
     }
 
     @java.lang.Override
     public int hashCode() {
-        return Objects.hash(this.cacheStatus, this.lastRefreshFinished, this.lastRefreshStarted);
+        return Objects.hash(
+                this.cacheStatus, this.errors, this.lastRefreshFinished, this.lastRefreshStarted, this.schemaErrors);
     }
 
     @java.lang.Override
@@ -99,9 +127,13 @@ public final class BulkSyncSourceStatus {
     public static final class Builder {
         private Optional<String> cacheStatus = Optional.empty();
 
+        private Optional<List<String>> errors = Optional.empty();
+
         private Optional<OffsetDateTime> lastRefreshFinished = Optional.empty();
 
         private Optional<OffsetDateTime> lastRefreshStarted = Optional.empty();
+
+        private Optional<List<SchemaSchemaError>> schemaErrors = Optional.empty();
 
         private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -109,8 +141,10 @@ public final class BulkSyncSourceStatus {
 
         public Builder from(BulkSyncSourceStatus other) {
             cacheStatus(other.getCacheStatus());
+            errors(other.getErrors());
             lastRefreshFinished(other.getLastRefreshFinished());
             lastRefreshStarted(other.getLastRefreshStarted());
+            schemaErrors(other.getSchemaErrors());
             return this;
         }
 
@@ -125,6 +159,20 @@ public final class BulkSyncSourceStatus {
 
         public Builder cacheStatus(String cacheStatus) {
             this.cacheStatus = Optional.ofNullable(cacheStatus);
+            return this;
+        }
+
+        /**
+         * <p>Connection-wide errors from the most recently completed schema refresh, retained while a new refresh is in progress. Omitted when empty.</p>
+         */
+        @JsonSetter(value = "errors", nulls = Nulls.SKIP)
+        public Builder errors(Optional<List<String>> errors) {
+            this.errors = errors;
+            return this;
+        }
+
+        public Builder errors(List<String> errors) {
+            this.errors = Optional.ofNullable(errors);
             return this;
         }
 
@@ -156,15 +204,32 @@ public final class BulkSyncSourceStatus {
             return this;
         }
 
+        /**
+         * <p>Errors for individual schemas from the most recently completed schema refresh, identified by schema_id and retained while a new refresh is in progress. Omitted when empty.</p>
+         */
+        @JsonSetter(value = "schema_errors", nulls = Nulls.SKIP)
+        public Builder schemaErrors(Optional<List<SchemaSchemaError>> schemaErrors) {
+            this.schemaErrors = schemaErrors;
+            return this;
+        }
+
+        public Builder schemaErrors(List<SchemaSchemaError> schemaErrors) {
+            this.schemaErrors = Optional.ofNullable(schemaErrors);
+            return this;
+        }
+
         public BulkSyncSourceStatus build() {
-            return new BulkSyncSourceStatus(cacheStatus, lastRefreshFinished, lastRefreshStarted, additionalProperties);
+            return new BulkSyncSourceStatus(
+                    cacheStatus, errors, lastRefreshFinished, lastRefreshStarted, schemaErrors, additionalProperties);
         }
 
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
             if (key.equalsIgnoreCase("cache_status")
+                    || key.equalsIgnoreCase("errors")
                     || key.equalsIgnoreCase("last_refresh_finished")
-                    || key.equalsIgnoreCase("last_refresh_started")) {
+                    || key.equalsIgnoreCase("last_refresh_started")
+                    || key.equalsIgnoreCase("schema_errors")) {
                 return;
             }
             this.additionalProperties.put(key, value);

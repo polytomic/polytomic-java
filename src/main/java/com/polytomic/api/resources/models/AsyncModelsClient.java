@@ -241,6 +241,25 @@ public class AsyncModelsClient {
      * <p>The model is not saved, and <code>policies</code> and <code>labels</code> are ignored. Use this
      * endpoint to validate a query or configuration before calling
      * <a href="../../api-reference/models/create"><code>POST /api/models</code></a> to save it.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> preview(CreateModelRequest body) {
         CompletableFuture<PolytomicHttpResponse<ModelResponseEnvelope>> rawFuture = this.rawClient.preview(body);
@@ -261,6 +280,25 @@ public class AsyncModelsClient {
      * <p>The model is not saved, and <code>policies</code> and <code>labels</code> are ignored. Use this
      * endpoint to validate a query or configuration before calling
      * <a href="../../api-reference/models/create"><code>POST /api/models</code></a> to save it.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> preview(
             CreateModelRequest body, IdempotentRequestOptions requestOptions) {
@@ -283,6 +321,25 @@ public class AsyncModelsClient {
      * <p>The model is not saved, and <code>policies</code> and <code>labels</code> are ignored. Use this
      * endpoint to validate a query or configuration before calling
      * <a href="../../api-reference/models/create"><code>POST /api/models</code></a> to save it.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> preview(ModelsPreviewRequest request) {
         CompletableFuture<PolytomicHttpResponse<ModelResponseEnvelope>> rawFuture = this.rawClient.preview(request);
@@ -303,6 +360,25 @@ public class AsyncModelsClient {
      * <p>The model is not saved, and <code>policies</code> and <code>labels</code> are ignored. Use this
      * endpoint to validate a query or configuration before calling
      * <a href="../../api-reference/models/create"><code>POST /api/models</code></a> to save it.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> preview(
             ModelsPreviewRequest request, IdempotentRequestOptions requestOptions) {
@@ -358,6 +434,25 @@ public class AsyncModelsClient {
      * <p>The connection referenced by <code>connection_id</code> must have source capabilities. Use
      * <a href="../../api-reference/connections/get-connection-type-schema"><code>GET /api/connection_types/{id}</code></a> to check
      * whether a connection type supports use as a source.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> create(CreateModelRequest body) {
         CompletableFuture<PolytomicHttpResponse<ModelResponseEnvelope>> rawFuture = this.rawClient.create(body);
@@ -378,6 +473,25 @@ public class AsyncModelsClient {
      * <p>The connection referenced by <code>connection_id</code> must have source capabilities. Use
      * <a href="../../api-reference/connections/get-connection-type-schema"><code>GET /api/connection_types/{id}</code></a> to check
      * whether a connection type supports use as a source.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> create(
             CreateModelRequest body, IdempotentRequestOptions requestOptions) {
@@ -400,6 +514,25 @@ public class AsyncModelsClient {
      * <p>The connection referenced by <code>connection_id</code> must have source capabilities. Use
      * <a href="../../api-reference/connections/get-connection-type-schema"><code>GET /api/connection_types/{id}</code></a> to check
      * whether a connection type supports use as a source.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> create(ModelsCreateRequest request) {
         CompletableFuture<PolytomicHttpResponse<ModelResponseEnvelope>> rawFuture = this.rawClient.create(request);
@@ -420,6 +553,25 @@ public class AsyncModelsClient {
      * <p>The connection referenced by <code>connection_id</code> must have source capabilities. Use
      * <a href="../../api-reference/connections/get-connection-type-schema"><code>GET /api/connection_types/{id}</code></a> to check
      * whether a connection type supports use as a source.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> create(
             ModelsCreateRequest request, IdempotentRequestOptions requestOptions) {
@@ -509,13 +661,33 @@ public class AsyncModelsClient {
      * Updates a model's configuration.
      * <p>Updating a model is a <strong>full replacement</strong> of its configuration. Every field in
      * the request body is written to the model; any field you omit is cleared or reset
-     * to its default value. An empty or omitted <code>policies</code> list leaves the model's
-     * current policies unchanged.</p>
+     * to its default value, with two exceptions: an empty or omitted <code>policies</code> list
+     * leaves policies unchanged, and omitted <code>field_overrides</code> entries retain their
+     * current types.</p>
      * <p>To make a partial change, fetch the current model with
      * <a href="../../../api-reference/models/get"><code>GET /api/models/{id}</code></a>, modify the fields you want to change, and send
      * the complete object back in the update request.</p>
      * <p>Changes to source fields, filters, or the identity column take effect on the
      * next sync execution that uses this model.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> update(String id, UpdateModelRequest request) {
         CompletableFuture<PolytomicHttpResponse<ModelResponseEnvelope>> rawFuture = this.rawClient.update(id, request);
@@ -532,13 +704,33 @@ public class AsyncModelsClient {
      * Updates a model's configuration.
      * <p>Updating a model is a <strong>full replacement</strong> of its configuration. Every field in
      * the request body is written to the model; any field you omit is cleared or reset
-     * to its default value. An empty or omitted <code>policies</code> list leaves the model's
-     * current policies unchanged.</p>
+     * to its default value, with two exceptions: an empty or omitted <code>policies</code> list
+     * leaves policies unchanged, and omitted <code>field_overrides</code> entries retain their
+     * current types.</p>
      * <p>To make a partial change, fetch the current model with
      * <a href="../../../api-reference/models/get"><code>GET /api/models/{id}</code></a>, modify the fields you want to change, and send
      * the complete object back in the update request.</p>
      * <p>Changes to source fields, filters, or the identity column take effect on the
      * next sync execution that uses this model.</p>
+     * <h2>Field type overrides</h2>
+     * <p>Use <code>field_overrides</code> to choose types for detected source fields on CSV file,
+     * HTTP API, Google Sheets, and MongoDB models. Other model types reject overrides.
+     * Keep <code>additional_fields</code> for user-defined fields.</p>
+     * <p>For example, include this fragment in a complete model request to treat <code>amount</code>
+     * as a number:</p>
+     * <pre><code class="language-json">{
+     *   &quot;field_overrides&quot;: {
+     *     &quot;amount&quot;: { &quot;type&quot;: &quot;number&quot; }
+     *   }
+     * }
+     * </code></pre>
+     * <p>Use <code>fields</code> separately to choose which fields to publish. The response's
+     * <code>fields[].type</code> contains each published field's effective type.</p>
+     * <p>On update, only supplied override entries change types. Omitted entries, an
+     * empty map, or <code>null</code> preserve current types, including types chosen in the UI.
+     * Removing an entry does not restore its inferred type; supply another concrete
+     * type to change it. There is no separate inferred-type or override-state map in
+     * the response.</p>
      */
     public CompletableFuture<ModelResponseEnvelope> update(
             String id, UpdateModelRequest request, IdempotentRequestOptions requestOptions) {

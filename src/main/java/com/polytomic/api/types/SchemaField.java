@@ -23,11 +23,15 @@ import java.util.Optional;
 public final class SchemaField {
     private final Optional<SchemaAssociation> association;
 
+    private final Optional<Boolean> blocksIncrementalRead;
+
     private final Optional<String> id;
 
     private final Optional<Boolean> isPrimaryKey;
 
     private final Optional<String> name;
+
+    private final Optional<String> nonIncrementalReason;
 
     private final Optional<String> path;
 
@@ -49,9 +53,11 @@ public final class SchemaField {
 
     private SchemaField(
             Optional<SchemaAssociation> association,
+            Optional<Boolean> blocksIncrementalRead,
             Optional<String> id,
             Optional<Boolean> isPrimaryKey,
             Optional<String> name,
+            Optional<String> nonIncrementalReason,
             Optional<String> path,
             Optional<Boolean> primaryKeyOverride,
             Optional<String> remoteType,
@@ -62,9 +68,11 @@ public final class SchemaField {
             Optional<List<PickValue>> values,
             Map<String, Object> additionalProperties) {
         this.association = association;
+        this.blocksIncrementalRead = blocksIncrementalRead;
         this.id = id;
         this.isPrimaryKey = isPrimaryKey;
         this.name = name;
+        this.nonIncrementalReason = nonIncrementalReason;
         this.path = path;
         this.primaryKeyOverride = primaryKeyOverride;
         this.remoteType = remoteType;
@@ -82,6 +90,14 @@ public final class SchemaField {
     @JsonProperty("association")
     public Optional<SchemaAssociation> getAssociation() {
         return association;
+    }
+
+    /**
+     * @return Whether including this field can prevent an otherwise incremental bulk read. Available on source schema detail when Polytomic can assess the field. A false value does not guarantee that a specific bulk sync reads incrementally.
+     */
+    @JsonProperty("blocks_incremental_read")
+    public Optional<Boolean> getBlocksIncrementalRead() {
+        return blocksIncrementalRead;
     }
 
     /**
@@ -106,6 +122,14 @@ public final class SchemaField {
     @JsonProperty("name")
     public Optional<String> getName() {
         return name;
+    }
+
+    /**
+     * @return Human-readable explanation when the field blocks incremental reads and the source provides a reason
+     */
+    @JsonProperty("non_incremental_reason")
+    public Optional<String> getNonIncrementalReason() {
+        return nonIncrementalReason;
     }
 
     /**
@@ -185,9 +209,11 @@ public final class SchemaField {
 
     private boolean equalTo(SchemaField other) {
         return association.equals(other.association)
+                && blocksIncrementalRead.equals(other.blocksIncrementalRead)
                 && id.equals(other.id)
                 && isPrimaryKey.equals(other.isPrimaryKey)
                 && name.equals(other.name)
+                && nonIncrementalReason.equals(other.nonIncrementalReason)
                 && path.equals(other.path)
                 && primaryKeyOverride.equals(other.primaryKeyOverride)
                 && remoteType.equals(other.remoteType)
@@ -202,9 +228,11 @@ public final class SchemaField {
     public int hashCode() {
         return Objects.hash(
                 this.association,
+                this.blocksIncrementalRead,
                 this.id,
                 this.isPrimaryKey,
                 this.name,
+                this.nonIncrementalReason,
                 this.path,
                 this.primaryKeyOverride,
                 this.remoteType,
@@ -228,11 +256,15 @@ public final class SchemaField {
     public static final class Builder {
         private Optional<SchemaAssociation> association = Optional.empty();
 
+        private Optional<Boolean> blocksIncrementalRead = Optional.empty();
+
         private Optional<String> id = Optional.empty();
 
         private Optional<Boolean> isPrimaryKey = Optional.empty();
 
         private Optional<String> name = Optional.empty();
+
+        private Optional<String> nonIncrementalReason = Optional.empty();
 
         private Optional<String> path = Optional.empty();
 
@@ -256,9 +288,11 @@ public final class SchemaField {
 
         public Builder from(SchemaField other) {
             association(other.getAssociation());
+            blocksIncrementalRead(other.getBlocksIncrementalRead());
             id(other.getId());
             isPrimaryKey(other.getIsPrimaryKey());
             name(other.getName());
+            nonIncrementalReason(other.getNonIncrementalReason());
             path(other.getPath());
             primaryKeyOverride(other.getPrimaryKeyOverride());
             remoteType(other.getRemoteType());
@@ -281,6 +315,20 @@ public final class SchemaField {
 
         public Builder association(SchemaAssociation association) {
             this.association = Optional.ofNullable(association);
+            return this;
+        }
+
+        /**
+         * <p>Whether including this field can prevent an otherwise incremental bulk read. Available on source schema detail when Polytomic can assess the field. A false value does not guarantee that a specific bulk sync reads incrementally.</p>
+         */
+        @JsonSetter(value = "blocks_incremental_read", nulls = Nulls.SKIP)
+        public Builder blocksIncrementalRead(Optional<Boolean> blocksIncrementalRead) {
+            this.blocksIncrementalRead = blocksIncrementalRead;
+            return this;
+        }
+
+        public Builder blocksIncrementalRead(Boolean blocksIncrementalRead) {
+            this.blocksIncrementalRead = Optional.ofNullable(blocksIncrementalRead);
             return this;
         }
 
@@ -323,6 +371,20 @@ public final class SchemaField {
 
         public Builder name(String name) {
             this.name = Optional.ofNullable(name);
+            return this;
+        }
+
+        /**
+         * <p>Human-readable explanation when the field blocks incremental reads and the source provides a reason</p>
+         */
+        @JsonSetter(value = "non_incremental_reason", nulls = Nulls.SKIP)
+        public Builder nonIncrementalReason(Optional<String> nonIncrementalReason) {
+            this.nonIncrementalReason = nonIncrementalReason;
+            return this;
+        }
+
+        public Builder nonIncrementalReason(String nonIncrementalReason) {
+            this.nonIncrementalReason = Optional.ofNullable(nonIncrementalReason);
             return this;
         }
 
@@ -441,9 +503,11 @@ public final class SchemaField {
         public SchemaField build() {
             return new SchemaField(
                     association,
+                    blocksIncrementalRead,
                     id,
                     isPrimaryKey,
                     name,
+                    nonIncrementalReason,
                     path,
                     primaryKeyOverride,
                     remoteType,
@@ -458,9 +522,11 @@ public final class SchemaField {
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
             if (key.equalsIgnoreCase("association")
+                    || key.equalsIgnoreCase("blocks_incremental_read")
                     || key.equalsIgnoreCase("id")
                     || key.equalsIgnoreCase("is_primary_key")
                     || key.equalsIgnoreCase("name")
+                    || key.equalsIgnoreCase("non_incremental_reason")
                     || key.equalsIgnoreCase("path")
                     || key.equalsIgnoreCase("primary_key_override")
                     || key.equalsIgnoreCase("remote_type")

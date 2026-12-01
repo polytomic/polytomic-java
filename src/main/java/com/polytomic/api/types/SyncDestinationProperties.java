@@ -33,6 +33,8 @@ public final class SyncDestinationProperties {
 
     private final Optional<String> primaryMetadataObject;
 
+    private final Optional<Boolean> reportsMirrorOperationCounts;
+
     private final Optional<Boolean> requiresConfiguration;
 
     private final Optional<Boolean> supportsFieldCreation;
@@ -62,6 +64,7 @@ public final class SyncDestinationProperties {
             Optional<String> newTargetLabel,
             Optional<Boolean> optionalTargetMappings,
             Optional<String> primaryMetadataObject,
+            Optional<Boolean> reportsMirrorOperationCounts,
             Optional<Boolean> requiresConfiguration,
             Optional<Boolean> supportsFieldCreation,
             Optional<Boolean> supportsFieldEncryption,
@@ -79,6 +82,7 @@ public final class SyncDestinationProperties {
         this.newTargetLabel = newTargetLabel;
         this.optionalTargetMappings = optionalTargetMappings;
         this.primaryMetadataObject = primaryMetadataObject;
+        this.reportsMirrorOperationCounts = reportsMirrorOperationCounts;
         this.requiresConfiguration = requiresConfiguration;
         this.supportsFieldCreation = supportsFieldCreation;
         this.supportsFieldEncryption = supportsFieldEncryption;
@@ -138,6 +142,14 @@ public final class SyncDestinationProperties {
     @JsonProperty("primary_metadata_object")
     public Optional<String> getPrimaryMetadataObject() {
         return primaryMetadataObject;
+    }
+
+    /**
+     * @return True if Mirror executions report added and removed membership counts
+     */
+    @JsonProperty("reports_mirror_operation_counts")
+    public Optional<Boolean> getReportsMirrorOperationCounts() {
+        return reportsMirrorOperationCounts;
     }
 
     /**
@@ -238,6 +250,7 @@ public final class SyncDestinationProperties {
                 && newTargetLabel.equals(other.newTargetLabel)
                 && optionalTargetMappings.equals(other.optionalTargetMappings)
                 && primaryMetadataObject.equals(other.primaryMetadataObject)
+                && reportsMirrorOperationCounts.equals(other.reportsMirrorOperationCounts)
                 && requiresConfiguration.equals(other.requiresConfiguration)
                 && supportsFieldCreation.equals(other.supportsFieldCreation)
                 && supportsFieldEncryption.equals(other.supportsFieldEncryption)
@@ -259,6 +272,7 @@ public final class SyncDestinationProperties {
                 this.newTargetLabel,
                 this.optionalTargetMappings,
                 this.primaryMetadataObject,
+                this.reportsMirrorOperationCounts,
                 this.requiresConfiguration,
                 this.supportsFieldCreation,
                 this.supportsFieldEncryption,
@@ -294,6 +308,8 @@ public final class SyncDestinationProperties {
 
         private Optional<String> primaryMetadataObject = Optional.empty();
 
+        private Optional<Boolean> reportsMirrorOperationCounts = Optional.empty();
+
         private Optional<Boolean> requiresConfiguration = Optional.empty();
 
         private Optional<Boolean> supportsFieldCreation = Optional.empty();
@@ -325,6 +341,7 @@ public final class SyncDestinationProperties {
             newTargetLabel(other.getNewTargetLabel());
             optionalTargetMappings(other.getOptionalTargetMappings());
             primaryMetadataObject(other.getPrimaryMetadataObject());
+            reportsMirrorOperationCounts(other.getReportsMirrorOperationCounts());
             requiresConfiguration(other.getRequiresConfiguration());
             supportsFieldCreation(other.getSupportsFieldCreation());
             supportsFieldEncryption(other.getSupportsFieldEncryption());
@@ -419,6 +436,20 @@ public final class SyncDestinationProperties {
 
         public Builder primaryMetadataObject(String primaryMetadataObject) {
             this.primaryMetadataObject = Optional.ofNullable(primaryMetadataObject);
+            return this;
+        }
+
+        /**
+         * <p>True if Mirror executions report added and removed membership counts</p>
+         */
+        @JsonSetter(value = "reports_mirror_operation_counts", nulls = Nulls.SKIP)
+        public Builder reportsMirrorOperationCounts(Optional<Boolean> reportsMirrorOperationCounts) {
+            this.reportsMirrorOperationCounts = reportsMirrorOperationCounts;
+            return this;
+        }
+
+        public Builder reportsMirrorOperationCounts(Boolean reportsMirrorOperationCounts) {
+            this.reportsMirrorOperationCounts = Optional.ofNullable(reportsMirrorOperationCounts);
             return this;
         }
 
@@ -570,6 +601,7 @@ public final class SyncDestinationProperties {
                     newTargetLabel,
                     optionalTargetMappings,
                     primaryMetadataObject,
+                    reportsMirrorOperationCounts,
                     requiresConfiguration,
                     supportsFieldCreation,
                     supportsFieldEncryption,
@@ -591,6 +623,7 @@ public final class SyncDestinationProperties {
                     || key.equalsIgnoreCase("new_target_label")
                     || key.equalsIgnoreCase("optional_target_mappings")
                     || key.equalsIgnoreCase("primary_metadata_object")
+                    || key.equalsIgnoreCase("reports_mirror_operation_counts")
                     || key.equalsIgnoreCase("requires_configuration")
                     || key.equalsIgnoreCase("supports_field_creation")
                     || key.equalsIgnoreCase("supports_field_encryption")

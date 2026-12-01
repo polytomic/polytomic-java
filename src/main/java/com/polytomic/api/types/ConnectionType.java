@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.Nulls;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.polytomic.api.core.ObjectMappers;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -21,6 +22,8 @@ import org.jetbrains.annotations.NotNull;
 @JsonInclude(JsonInclude.Include.NON_ABSENT)
 @JsonDeserialize(builder = ConnectionType.Builder.class)
 public final class ConnectionType {
+    private final Optional<List<String>> aliases;
+
     private final BackendConnectionCapabilities capabilities;
 
     private final Optional<ConnectionForm> configurationForm;
@@ -46,6 +49,7 @@ public final class ConnectionType {
     private final Map<String, Object> additionalProperties;
 
     private ConnectionType(
+            Optional<List<String>> aliases,
             BackendConnectionCapabilities capabilities,
             Optional<ConnectionForm> configurationForm,
             Optional<Map<String, Object>> envConfig,
@@ -58,6 +62,7 @@ public final class ConnectionType {
             boolean supportsReadOnlyAccess,
             Optional<Boolean> useOauth,
             Map<String, Object> additionalProperties) {
+        this.aliases = aliases;
         this.capabilities = capabilities;
         this.configurationForm = configurationForm;
         this.envConfig = envConfig;
@@ -70,6 +75,14 @@ public final class ConnectionType {
         this.supportsReadOnlyAccess = supportsReadOnlyAccess;
         this.useOauth = useOauth;
         this.additionalProperties = additionalProperties;
+    }
+
+    /**
+     * @return Alternate names or search terms used to find this connection type
+     */
+    @JsonProperty("aliases")
+    public Optional<List<String>> getAliases() {
+        return aliases;
     }
 
     @JsonProperty("capabilities")
@@ -142,7 +155,8 @@ public final class ConnectionType {
     }
 
     private boolean equalTo(ConnectionType other) {
-        return capabilities.equals(other.capabilities)
+        return aliases.equals(other.aliases)
+                && capabilities.equals(other.capabilities)
                 && configurationForm.equals(other.configurationForm)
                 && envConfig.equals(other.envConfig)
                 && id.equals(other.id)
@@ -158,6 +172,7 @@ public final class ConnectionType {
     @java.lang.Override
     public int hashCode() {
         return Objects.hash(
+                this.aliases,
                 this.capabilities,
                 this.configurationForm,
                 this.envConfig,
@@ -199,6 +214,13 @@ public final class ConnectionType {
         _FinalStage additionalProperty(String key, Object value);
 
         _FinalStage additionalProperties(Map<String, Object> additionalProperties);
+
+        /**
+         * <p>Alternate names or search terms used to find this connection type</p>
+         */
+        _FinalStage aliases(Optional<List<String>> aliases);
+
+        _FinalStage aliases(List<String> aliases);
 
         _FinalStage configurationForm(Optional<ConnectionForm> configurationForm);
 
@@ -261,12 +283,15 @@ public final class ConnectionType {
 
         private Optional<ConnectionForm> configurationForm = Optional.empty();
 
+        private Optional<List<String>> aliases = Optional.empty();
+
         private Map<String, Object> additionalProperties = new HashMap<>();
 
         private Builder() {}
 
         @java.lang.Override
         public Builder from(ConnectionType other) {
+            aliases(other.getAliases());
             capabilities(other.getCapabilities());
             configurationForm(other.getConfigurationForm());
             envConfig(other.getEnvConfig());
@@ -416,9 +441,30 @@ public final class ConnectionType {
             return this;
         }
 
+        /**
+         * <p>Alternate names or search terms used to find this connection type</p>
+         * @return Reference to {@code this} so that method calls can be chained together.
+         */
+        @java.lang.Override
+        public _FinalStage aliases(List<String> aliases) {
+            this.aliases = Optional.ofNullable(aliases);
+            return this;
+        }
+
+        /**
+         * <p>Alternate names or search terms used to find this connection type</p>
+         */
+        @java.lang.Override
+        @JsonSetter(value = "aliases", nulls = Nulls.SKIP)
+        public _FinalStage aliases(Optional<List<String>> aliases) {
+            this.aliases = aliases;
+            return this;
+        }
+
         @java.lang.Override
         public ConnectionType build() {
             return new ConnectionType(
+                    aliases,
                     capabilities,
                     configurationForm,
                     envConfig,
@@ -435,7 +481,8 @@ public final class ConnectionType {
 
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
-            if (key.equalsIgnoreCase("capabilities")
+            if (key.equalsIgnoreCase("aliases")
+                    || key.equalsIgnoreCase("capabilities")
                     || key.equalsIgnoreCase("configurationForm")
                     || key.equalsIgnoreCase("envConfig")
                     || key.equalsIgnoreCase("id")

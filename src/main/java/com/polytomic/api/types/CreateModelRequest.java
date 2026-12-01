@@ -31,6 +31,8 @@ public final class CreateModelRequest {
 
     private final Optional<Enrichment> enricher;
 
+    private final Optional<Map<String, Optional<ModelModelFieldOverride>>> fieldOverrides;
+
     private final Optional<List<String>> fields;
 
     private final Optional<String> identifier;
@@ -54,6 +56,7 @@ public final class CreateModelRequest {
             Map<String, Object> configuration,
             String connectionId,
             Optional<Enrichment> enricher,
+            Optional<Map<String, Optional<ModelModelFieldOverride>>> fieldOverrides,
             Optional<List<String>> fields,
             Optional<String> identifier,
             Optional<List<String>> labels,
@@ -67,6 +70,7 @@ public final class CreateModelRequest {
         this.configuration = configuration;
         this.connectionId = connectionId;
         this.enricher = enricher;
+        this.fieldOverrides = fieldOverrides;
         this.fields = fields;
         this.identifier = identifier;
         this.labels = labels;
@@ -108,6 +112,14 @@ public final class CreateModelRequest {
     @JsonProperty("enricher")
     public Optional<Enrichment> getEnricher() {
         return enricher;
+    }
+
+    /**
+     * @return Type updates keyed by exact source field name, for models that support type selection. Applies only to detected source fields and does not publish them. Omitted entries retain their current types; an empty or omitted map leaves all types unchanged.
+     */
+    @JsonProperty("field_overrides")
+    public Optional<Map<String, Optional<ModelModelFieldOverride>>> getFieldOverrides() {
+        return fieldOverrides;
     }
 
     /**
@@ -190,6 +202,7 @@ public final class CreateModelRequest {
                 && configuration.equals(other.configuration)
                 && connectionId.equals(other.connectionId)
                 && enricher.equals(other.enricher)
+                && fieldOverrides.equals(other.fieldOverrides)
                 && fields.equals(other.fields)
                 && identifier.equals(other.identifier)
                 && labels.equals(other.labels)
@@ -207,6 +220,7 @@ public final class CreateModelRequest {
                 this.configuration,
                 this.connectionId,
                 this.enricher,
+                this.fieldOverrides,
                 this.fields,
                 this.identifier,
                 this.labels,
@@ -271,6 +285,13 @@ public final class CreateModelRequest {
         _FinalStage enricher(Optional<Enrichment> enricher);
 
         _FinalStage enricher(Enrichment enricher);
+
+        /**
+         * <p>Type updates keyed by exact source field name, for models that support type selection. Applies only to detected source fields and does not publish them. Omitted entries retain their current types; an empty or omitted map leaves all types unchanged.</p>
+         */
+        _FinalStage fieldOverrides(Optional<Map<String, Optional<ModelModelFieldOverride>>> fieldOverrides);
+
+        _FinalStage fieldOverrides(Map<String, Optional<ModelModelFieldOverride>> fieldOverrides);
 
         /**
          * <p>Technical/source field names to publish in the model. Use source names, not model-field UUIDs or display labels. For example, use dealname rather than Deal Name. Omit or pass an empty array to publish all standard source fields.</p>
@@ -342,6 +363,8 @@ public final class CreateModelRequest {
 
         private Optional<List<String>> fields = Optional.empty();
 
+        private Optional<Map<String, Optional<ModelModelFieldOverride>>> fieldOverrides = Optional.empty();
+
         private Optional<Enrichment> enricher = Optional.empty();
 
         private Map<String, Object> configuration = new LinkedHashMap<>();
@@ -358,6 +381,7 @@ public final class CreateModelRequest {
             configuration(other.getConfiguration());
             connectionId(other.getConnectionId());
             enricher(other.getEnricher());
+            fieldOverrides(other.getFieldOverrides());
             fields(other.getFields());
             identifier(other.getIdentifier());
             labels(other.getLabels());
@@ -532,6 +556,26 @@ public final class CreateModelRequest {
         }
 
         /**
+         * <p>Type updates keyed by exact source field name, for models that support type selection. Applies only to detected source fields and does not publish them. Omitted entries retain their current types; an empty or omitted map leaves all types unchanged.</p>
+         * @return Reference to {@code this} so that method calls can be chained together.
+         */
+        @java.lang.Override
+        public _FinalStage fieldOverrides(Map<String, Optional<ModelModelFieldOverride>> fieldOverrides) {
+            this.fieldOverrides = Optional.ofNullable(fieldOverrides);
+            return this;
+        }
+
+        /**
+         * <p>Type updates keyed by exact source field name, for models that support type selection. Applies only to detected source fields and does not publish them. Omitted entries retain their current types; an empty or omitted map leaves all types unchanged.</p>
+         */
+        @java.lang.Override
+        @JsonSetter(value = "field_overrides", nulls = Nulls.SKIP)
+        public _FinalStage fieldOverrides(Optional<Map<String, Optional<ModelModelFieldOverride>>> fieldOverrides) {
+            this.fieldOverrides = fieldOverrides;
+            return this;
+        }
+
+        /**
          * <p>Enrichment to apply to the model</p>
          * @return Reference to {@code this} so that method calls can be chained together.
          */
@@ -613,6 +657,7 @@ public final class CreateModelRequest {
                     configuration,
                     connectionId,
                     enricher,
+                    fieldOverrides,
                     fields,
                     identifier,
                     labels,
@@ -630,6 +675,7 @@ public final class CreateModelRequest {
                     || key.equalsIgnoreCase("configuration")
                     || key.equalsIgnoreCase("connection_id")
                     || key.equalsIgnoreCase("enricher")
+                    || key.equalsIgnoreCase("field_overrides")
                     || key.equalsIgnoreCase("fields")
                     || key.equalsIgnoreCase("identifier")
                     || key.equalsIgnoreCase("labels")

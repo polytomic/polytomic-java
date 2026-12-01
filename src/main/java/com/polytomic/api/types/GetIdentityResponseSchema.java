@@ -30,6 +30,8 @@ public final class GetIdentityResponseSchema {
 
     private final Optional<Boolean> isPartner;
 
+    private final Optional<Boolean> isSupport;
+
     private final Optional<Boolean> isSystem;
 
     private final Optional<Boolean> isUser;
@@ -48,6 +50,7 @@ public final class GetIdentityResponseSchema {
             Optional<String> id,
             Optional<Boolean> isOrganization,
             Optional<Boolean> isPartner,
+            Optional<Boolean> isSupport,
             Optional<Boolean> isSystem,
             Optional<Boolean> isUser,
             Optional<String> organizationId,
@@ -59,6 +62,7 @@ public final class GetIdentityResponseSchema {
         this.id = id;
         this.isOrganization = isOrganization;
         this.isPartner = isPartner;
+        this.isSupport = isSupport;
         this.isSystem = isSystem;
         this.isUser = isUser;
         this.organizationId = organizationId;
@@ -105,6 +109,14 @@ public final class GetIdentityResponseSchema {
     @JsonProperty("is_partner")
     public Optional<Boolean> getIsPartner() {
         return isPartner;
+    }
+
+    /**
+     * @return Whether the caller holds temporary support access to this customer
+     */
+    @JsonProperty("is_support")
+    public Optional<Boolean> getIsSupport() {
+        return isSupport;
     }
 
     /**
@@ -164,6 +176,7 @@ public final class GetIdentityResponseSchema {
                 && id.equals(other.id)
                 && isOrganization.equals(other.isOrganization)
                 && isPartner.equals(other.isPartner)
+                && isSupport.equals(other.isSupport)
                 && isSystem.equals(other.isSystem)
                 && isUser.equals(other.isUser)
                 && organizationId.equals(other.organizationId)
@@ -179,6 +192,7 @@ public final class GetIdentityResponseSchema {
                 this.id,
                 this.isOrganization,
                 this.isPartner,
+                this.isSupport,
                 this.isSystem,
                 this.isUser,
                 this.organizationId,
@@ -207,6 +221,8 @@ public final class GetIdentityResponseSchema {
 
         private Optional<Boolean> isPartner = Optional.empty();
 
+        private Optional<Boolean> isSupport = Optional.empty();
+
         private Optional<Boolean> isSystem = Optional.empty();
 
         private Optional<Boolean> isUser = Optional.empty();
@@ -227,6 +243,7 @@ public final class GetIdentityResponseSchema {
             id(other.getId());
             isOrganization(other.getIsOrganization());
             isPartner(other.getIsPartner());
+            isSupport(other.getIsSupport());
             isSystem(other.getIsSystem());
             isUser(other.getIsUser());
             organizationId(other.getOrganizationId());
@@ -302,6 +319,20 @@ public final class GetIdentityResponseSchema {
 
         public Builder isPartner(Boolean isPartner) {
             this.isPartner = Optional.ofNullable(isPartner);
+            return this;
+        }
+
+        /**
+         * <p>Whether the caller holds temporary support access to this customer</p>
+         */
+        @JsonSetter(value = "is_support", nulls = Nulls.SKIP)
+        public Builder isSupport(Optional<Boolean> isSupport) {
+            this.isSupport = isSupport;
+            return this;
+        }
+
+        public Builder isSupport(Boolean isSupport) {
+            this.isSupport = Optional.ofNullable(isSupport);
             return this;
         }
 
@@ -382,6 +413,7 @@ public final class GetIdentityResponseSchema {
                     id,
                     isOrganization,
                     isPartner,
+                    isSupport,
                     isSystem,
                     isUser,
                     organizationId,
@@ -397,6 +429,7 @@ public final class GetIdentityResponseSchema {
                     || key.equalsIgnoreCase("id")
                     || key.equalsIgnoreCase("is_organization")
                     || key.equalsIgnoreCase("is_partner")
+                    || key.equalsIgnoreCase("is_support")
                     || key.equalsIgnoreCase("is_system")
                     || key.equalsIgnoreCase("is_user")
                     || key.equalsIgnoreCase("organization_id")
