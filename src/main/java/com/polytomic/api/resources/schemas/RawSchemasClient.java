@@ -13,18 +13,29 @@ import com.polytomic.api.core.PathSegments;
 import com.polytomic.api.core.PolytomicApiException;
 import com.polytomic.api.core.PolytomicException;
 import com.polytomic.api.core.PolytomicHttpResponse;
+import com.polytomic.api.core.QueryStringMapper;
 import com.polytomic.api.core.RequestOptions;
 import com.polytomic.api.core.RetryInterceptor;
 import com.polytomic.api.errors.BadRequestError;
+import com.polytomic.api.errors.ConflictError;
 import com.polytomic.api.errors.ForbiddenError;
 import com.polytomic.api.errors.InternalServerError;
 import com.polytomic.api.errors.NotFoundError;
+import com.polytomic.api.resources.schemas.requests.CreateCustomReportRequest;
 import com.polytomic.api.resources.schemas.requests.PatchSchemaFieldRequest;
+import com.polytomic.api.resources.schemas.requests.SchemasListCustomReportFieldsRequest;
 import com.polytomic.api.resources.schemas.requests.SetPrimaryKeysRequest;
+import com.polytomic.api.resources.schemas.requests.UpdateCustomReportRequest;
 import com.polytomic.api.resources.schemas.requests.UpsertSchemaFieldRequest;
+import com.polytomic.api.resources.schemas.requests.ValidateCustomReportRequest;
 import com.polytomic.api.types.ApiError;
 import com.polytomic.api.types.BulkSyncSourceSchemaEnvelope;
 import com.polytomic.api.types.BulkSyncSourceStatusEnvelope;
+import com.polytomic.api.types.CustomReportDatasetListEnvelope;
+import com.polytomic.api.types.CustomReportEnvelope;
+import com.polytomic.api.types.CustomReportFieldListEnvelope;
+import com.polytomic.api.types.CustomReportListEnvelope;
+import com.polytomic.api.types.CustomReportValidationEnvelope;
 import com.polytomic.api.types.SchemaFieldResponseEnvelope;
 import com.polytomic.api.types.SchemaRecordsResponseEnvelope;
 import java.io.IOException;
@@ -41,6 +52,757 @@ public class RawSchemasClient {
 
     public RawSchemasClient(ClientOptions clientOptions) {
         this.clientOptions = clientOptions;
+    }
+
+    /**
+     * Lists the custom reports defined on a connection.
+     */
+    public PolytomicHttpResponse<CustomReportListEnvelope> listCustomReports(String connectionId) {
+        return listCustomReports(connectionId, null);
+    }
+
+    /**
+     * Lists the custom reports defined on a connection.
+     */
+    public PolytomicHttpResponse<CustomReportListEnvelope> listCustomReports(
+            String connectionId, RequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports");
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("GET", null)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CustomReportListEnvelope.class),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Creates a custom report and lists it as a schema on the connection.
+     * <p>A saved report is listed as a schema on the connection, so a bulk sync selects
+     * it like any other schema. Its <code>schema_id</code> is derived from the report's name,
+     * such as <code>custom_report_daily_clicks</code> for &quot;Daily clicks&quot;, and destinations name
+     * its table after it. The name must contain at least one ASCII letter or digit to
+     * derive the ID from. When another report on the connection already has that ID,
+     * the new report gets the first free numbered ID, such as
+     * <code>custom_report_daily_clicks_2</code>. The ID never changes afterwards, even when the
+     * report is renamed. The dataset cannot change either; create a new report to
+     * change it.</p>
+     * <p>To build a definition:</p>
+     * <ol>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-datasets">List datasets</a>
+     * to choose a dataset and a time breakdown.</li>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-fields">List fields</a> for
+     * that dataset to choose its fields and a time field.</li>
+     * <li>Optionally call <a href="../../../../api-reference/schemas/validate-custom-report">Validate</a>
+     * to check the definition before saving it.</li>
+     * </ol>
+     * <p>Until the connection's schemas have been listed for the first time the request
+     * returns <code>409</code>; retry shortly.</p>
+     */
+    public PolytomicHttpResponse<CustomReportEnvelope> createCustomReport(
+            String connectionId, CreateCustomReportRequest request) {
+        return createCustomReport(connectionId, request, null);
+    }
+
+    /**
+     * Creates a custom report and lists it as a schema on the connection.
+     * <p>A saved report is listed as a schema on the connection, so a bulk sync selects
+     * it like any other schema. Its <code>schema_id</code> is derived from the report's name,
+     * such as <code>custom_report_daily_clicks</code> for &quot;Daily clicks&quot;, and destinations name
+     * its table after it. The name must contain at least one ASCII letter or digit to
+     * derive the ID from. When another report on the connection already has that ID,
+     * the new report gets the first free numbered ID, such as
+     * <code>custom_report_daily_clicks_2</code>. The ID never changes afterwards, even when the
+     * report is renamed. The dataset cannot change either; create a new report to
+     * change it.</p>
+     * <p>To build a definition:</p>
+     * <ol>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-datasets">List datasets</a>
+     * to choose a dataset and a time breakdown.</li>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-fields">List fields</a> for
+     * that dataset to choose its fields and a time field.</li>
+     * <li>Optionally call <a href="../../../../api-reference/schemas/validate-custom-report">Validate</a>
+     * to check the definition before saving it.</li>
+     * </ol>
+     * <p>Until the connection's schemas have been listed for the first time the request
+     * returns <code>409</code>; retry shortly.</p>
+     */
+    public PolytomicHttpResponse<CustomReportEnvelope> createCustomReport(
+            String connectionId, CreateCustomReportRequest request, IdempotentRequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports");
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        RequestBody body;
+        try {
+            body = RequestBody.create(
+                    ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(
+                            request, requestOptions != null ? requestOptions.getBodyProperties() : null)),
+                    MediaTypes.APPLICATION_JSON);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to serialize request", e);
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("POST", body)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CustomReportEnvelope.class), response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 409:
+                        throw new ConflictError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Lists the datasets a custom report on the connection may be built on.
+     */
+    public PolytomicHttpResponse<CustomReportDatasetListEnvelope> listCustomReportDatasets(String connectionId) {
+        return listCustomReportDatasets(connectionId, null);
+    }
+
+    /**
+     * Lists the datasets a custom report on the connection may be built on.
+     */
+    public PolytomicHttpResponse<CustomReportDatasetListEnvelope> listCustomReportDatasets(
+            String connectionId, RequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports")
+                .addPathSegments("datasets");
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("GET", null)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CustomReportDatasetListEnvelope.class),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Lists a dataset's fields for building custom reports.
+     * <p>A report lists every field it includes in <code>fields</code>. Each field's <code>kind</code> says
+     * how it shapes the report:</p>
+     * <ul>
+     * <li>The report groups its rows by <code>SEGMENT</code> fields: it has one row per
+     * combination of their values and the time bucket. A saved report lists them
+     * as <code>breakdowns</code>.</li>
+     * <li><code>ATTRIBUTE</code> fields describe the dataset's entity, such as a campaign's name,
+     * and <code>METRIC</code> fields are values the report aggregates. Both add columns.</li>
+     * <li>A <code>TIME</code> field may be the report's <code>time_field</code>.</li>
+     * </ul>
+     * <p><code>incompatible_with</code> is symmetric. A field cannot be chosen when any field
+     * already chosen lists it, so a client can work out which fields remain
+     * available without calling the API again.</p>
+     */
+    public PolytomicHttpResponse<CustomReportFieldListEnvelope> listCustomReportFields(
+            String connectionId, SchemasListCustomReportFieldsRequest request) {
+        return listCustomReportFields(connectionId, request, null);
+    }
+
+    /**
+     * Lists a dataset's fields for building custom reports.
+     * <p>A report lists every field it includes in <code>fields</code>. Each field's <code>kind</code> says
+     * how it shapes the report:</p>
+     * <ul>
+     * <li>The report groups its rows by <code>SEGMENT</code> fields: it has one row per
+     * combination of their values and the time bucket. A saved report lists them
+     * as <code>breakdowns</code>.</li>
+     * <li><code>ATTRIBUTE</code> fields describe the dataset's entity, such as a campaign's name,
+     * and <code>METRIC</code> fields are values the report aggregates. Both add columns.</li>
+     * <li>A <code>TIME</code> field may be the report's <code>time_field</code>.</li>
+     * </ul>
+     * <p><code>incompatible_with</code> is symmetric. A field cannot be chosen when any field
+     * already chosen lists it, so a client can work out which fields remain
+     * available without calling the API again.</p>
+     */
+    public PolytomicHttpResponse<CustomReportFieldListEnvelope> listCustomReportFields(
+            String connectionId, SchemasListCustomReportFieldsRequest request, RequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports")
+                .addPathSegments("fields");
+        QueryStringMapper.addQueryParameter(httpUrl, "dataset", request.getDataset(), false);
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request.Builder _requestBuilder = new Request.Builder()
+                .url(httpUrl.build())
+                .method("GET", null)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json");
+        Request okhttpRequest = _requestBuilder.build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CustomReportFieldListEnvelope.class),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Checks a custom report definition against the connection's platform without saving it.
+     * <p>A definition the platform would reject returns <code>200</code> with <code>valid</code> set to
+     * <code>false</code> and the reasons in <code>errors</code>. Errors that are not about the definition,
+     * such as an unsupported connection, return the same status codes as
+     * <a href="../../../../../api-reference/schemas/create-custom-report">Create</a>.</p>
+     */
+    public PolytomicHttpResponse<CustomReportValidationEnvelope> validateCustomReport(
+            String connectionId, ValidateCustomReportRequest request) {
+        return validateCustomReport(connectionId, request, null);
+    }
+
+    /**
+     * Checks a custom report definition against the connection's platform without saving it.
+     * <p>A definition the platform would reject returns <code>200</code> with <code>valid</code> set to
+     * <code>false</code> and the reasons in <code>errors</code>. Errors that are not about the definition,
+     * such as an unsupported connection, return the same status codes as
+     * <a href="../../../../../api-reference/schemas/create-custom-report">Create</a>.</p>
+     */
+    public PolytomicHttpResponse<CustomReportValidationEnvelope> validateCustomReport(
+            String connectionId, ValidateCustomReportRequest request, IdempotentRequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports")
+                .addPathSegments("validate");
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        RequestBody body;
+        try {
+            body = RequestBody.create(
+                    ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(
+                            request, requestOptions != null ? requestOptions.getBodyProperties() : null)),
+                    MediaTypes.APPLICATION_JSON);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to serialize request", e);
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("POST", body)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CustomReportValidationEnvelope.class),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 409:
+                        throw new ConflictError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Returns one custom report on a connection.
+     */
+    public PolytomicHttpResponse<CustomReportEnvelope> getCustomReport(String connectionId, String reportId) {
+        return getCustomReport(connectionId, reportId, null);
+    }
+
+    /**
+     * Returns one custom report on a connection.
+     */
+    public PolytomicHttpResponse<CustomReportEnvelope> getCustomReport(
+            String connectionId, String reportId, RequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports")
+                .addPathSegment(PathSegments.validate(reportId));
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("GET", null)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CustomReportEnvelope.class), response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Replaces a custom report's name, fields, and time field.
+     * <p>Send the whole definition; it replaces the saved one. Renaming a report keeps
+     * its <code>schema_id</code>. <code>dataset</code> must match the report's dataset or be omitted. The
+     * report's schema is refreshed after it is saved, so the next sync usually
+     * receives the new fields. If that refresh fails, the report is still saved and
+     * its schema is updated by the connection's next scheduled schema refresh.</p>
+     */
+    public PolytomicHttpResponse<CustomReportEnvelope> updateCustomReport(
+            String connectionId, String reportId, UpdateCustomReportRequest request) {
+        return updateCustomReport(connectionId, reportId, request, null);
+    }
+
+    /**
+     * Replaces a custom report's name, fields, and time field.
+     * <p>Send the whole definition; it replaces the saved one. Renaming a report keeps
+     * its <code>schema_id</code>. <code>dataset</code> must match the report's dataset or be omitted. The
+     * report's schema is refreshed after it is saved, so the next sync usually
+     * receives the new fields. If that refresh fails, the report is still saved and
+     * its schema is updated by the connection's next scheduled schema refresh.</p>
+     */
+    public PolytomicHttpResponse<CustomReportEnvelope> updateCustomReport(
+            String connectionId,
+            String reportId,
+            UpdateCustomReportRequest request,
+            IdempotentRequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports")
+                .addPathSegment(PathSegments.validate(reportId));
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        RequestBody body;
+        try {
+            body = RequestBody.create(
+                    ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(
+                            request, requestOptions != null ? requestOptions.getBodyProperties() : null)),
+                    MediaTypes.APPLICATION_JSON);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to serialize request", e);
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("PUT", body)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, CustomReportEnvelope.class), response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 409:
+                        throw new ConflictError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Deletes a custom report and removes its schema from the connection.
+     */
+    public PolytomicHttpResponse<Void> removeCustomReport(String connectionId, String reportId) {
+        return removeCustomReport(connectionId, reportId, null);
+    }
+
+    /**
+     * Deletes a custom report and removes its schema from the connection.
+     */
+    public PolytomicHttpResponse<Void> removeCustomReport(
+            String connectionId, String reportId, IdempotentRequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/connections")
+                .addPathSegment(PathSegments.validate(connectionId))
+                .addPathSegments("custom-reports")
+                .addPathSegment(PathSegments.validate(reportId));
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method(
+                        "DELETE",
+                        BodyProperties.toRequestBody(
+                                requestOptions != null ? requestOptions.getBodyProperties() : null, null))
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(null, response);
+            }
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
     }
 
     /**

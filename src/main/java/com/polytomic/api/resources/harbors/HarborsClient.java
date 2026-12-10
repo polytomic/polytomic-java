@@ -13,12 +13,16 @@ import com.polytomic.api.resources.harbors.activity.ActivityClient;
 import com.polytomic.api.resources.harbors.connections.ConnectionsClient;
 import com.polytomic.api.resources.harbors.contexts.ContextsClient;
 import com.polytomic.api.resources.harbors.keys.KeysClient;
+import com.polytomic.api.resources.harbors.requests.ActivateHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.requests.CreateHarborRequest;
+import com.polytomic.api.resources.harbors.requests.CreateHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.requests.HarborsCloseSessionRequest;
 import com.polytomic.api.resources.harbors.requests.HarborsListRequest;
 import com.polytomic.api.resources.harbors.requests.RegisterHarborSessionRequest;
 import com.polytomic.api.resources.harbors.requests.RunHarborQueryRequest;
+import com.polytomic.api.resources.harbors.requests.RunHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.requests.UpdateHarborRequest;
+import com.polytomic.api.resources.harbors.requests.UpdateHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.savedqueries.SavedQueriesClient;
 import com.polytomic.api.resources.harbors.users.UsersClient;
 import com.polytomic.api.types.CloseHarborSessionEnvelope;
@@ -26,7 +30,11 @@ import com.polytomic.api.types.CreateHarborEnvelope;
 import com.polytomic.api.types.DeletedHarborEnvelope;
 import com.polytomic.api.types.HarborEnvelope;
 import com.polytomic.api.types.HarborListEnvelope;
+import com.polytomic.api.types.HarborScheduledTaskActivationEnvelope;
+import com.polytomic.api.types.HarborScheduledTaskEnvelope;
+import com.polytomic.api.types.HarborScheduledTaskListEnvelope;
 import com.polytomic.api.types.HarborStatusEnvelope;
+import com.polytomic.api.types.QueuedHarborScheduledTaskEnvelope;
 import com.polytomic.api.types.RegisterHarborSessionEnvelope;
 import com.polytomic.api.types.RunQueryEnvelope;
 import java.util.function.Supplier;
@@ -296,6 +304,117 @@ public class HarborsClient {
     public RunQueryEnvelope runQuery(
             String harborId, RunHarborQueryRequest request, IdempotentRequestOptions requestOptions) {
         return this.rawClient.runQuery(harborId, request, requestOptions).body();
+    }
+
+    /**
+     * Lists a Harbor's scheduled tasks for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskListEnvelope listScheduledTasks(String harborId) {
+        return this.rawClient.listScheduledTasks(harborId).body();
+    }
+
+    /**
+     * Lists a Harbor's scheduled tasks for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskListEnvelope listScheduledTasks(String harborId, RequestOptions requestOptions) {
+        return this.rawClient.listScheduledTasks(harborId, requestOptions).body();
+    }
+
+    /**
+     * Creates a named scheduled task for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskEnvelope createScheduledTask(String harborId, CreateHarborScheduledTaskRequest request) {
+        return this.rawClient.createScheduledTask(harborId, request).body();
+    }
+
+    /**
+     * Creates a named scheduled task for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskEnvelope createScheduledTask(
+            String harborId, CreateHarborScheduledTaskRequest request, IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .createScheduledTask(harborId, request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Returns a scheduled task and its latest run status for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskEnvelope getScheduledTask(String harborId, String taskName) {
+        return this.rawClient.getScheduledTask(harborId, taskName).body();
+    }
+
+    /**
+     * Returns a scheduled task and its latest run status for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskEnvelope getScheduledTask(
+            String harborId, String taskName, RequestOptions requestOptions) {
+        return this.rawClient
+                .getScheduledTask(harborId, taskName, requestOptions)
+                .body();
+    }
+
+    /**
+     * Updates an existing scheduled task for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskEnvelope updateScheduledTask(
+            String harborId, String taskName, UpdateHarborScheduledTaskRequest request) {
+        return this.rawClient.updateScheduledTask(harborId, taskName, request).body();
+    }
+
+    /**
+     * Updates an existing scheduled task for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskEnvelope updateScheduledTask(
+            String harborId,
+            String taskName,
+            UpdateHarborScheduledTaskRequest request,
+            IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .updateScheduledTask(harborId, taskName, request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Sets whether a scheduled task is active for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskActivationEnvelope activateScheduledTask(
+            String harborId, String taskName, ActivateHarborScheduledTaskRequest request) {
+        return this.rawClient.activateScheduledTask(harborId, taskName, request).body();
+    }
+
+    /**
+     * Sets whether a scheduled task is active for callers with Harbor Edit.
+     */
+    public HarborScheduledTaskActivationEnvelope activateScheduledTask(
+            String harborId,
+            String taskName,
+            ActivateHarborScheduledTaskRequest request,
+            IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .activateScheduledTask(harborId, taskName, request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Queues a run of an enabled scheduled task for callers with Harbor Edit.
+     */
+    public QueuedHarborScheduledTaskEnvelope runScheduledTask(
+            String harborId, String taskName, RunHarborScheduledTaskRequest request) {
+        return this.rawClient.runScheduledTask(harborId, taskName, request).body();
+    }
+
+    /**
+     * Queues a run of an enabled scheduled task for callers with Harbor Edit.
+     */
+    public QueuedHarborScheduledTaskEnvelope runScheduledTask(
+            String harborId,
+            String taskName,
+            RunHarborScheduledTaskRequest request,
+            IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .runScheduledTask(harborId, taskName, request, requestOptions)
+                .body();
     }
 
     /**

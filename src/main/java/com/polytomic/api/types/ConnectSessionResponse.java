@@ -22,6 +22,8 @@ import java.util.Optional;
 @JsonInclude(JsonInclude.Include.NON_ABSENT)
 @JsonDeserialize(builder = ConnectSessionResponse.Builder.class)
 public final class ConnectSessionResponse {
+    private final Optional<Map<String, Object>> configurationSeed;
+
     private final Optional<String> connectionId;
 
     private final Optional<Boolean> dark;
@@ -45,6 +47,7 @@ public final class ConnectSessionResponse {
     private final Map<String, Object> additionalProperties;
 
     private ConnectSessionResponse(
+            Optional<Map<String, Object>> configurationSeed,
             Optional<String> connectionId,
             Optional<Boolean> dark,
             Optional<OffsetDateTime> expiresAt,
@@ -56,6 +59,7 @@ public final class ConnectSessionResponse {
             Optional<String> type,
             Optional<List<String>> whitelist,
             Map<String, Object> additionalProperties) {
+        this.configurationSeed = configurationSeed;
         this.connectionId = connectionId;
         this.dark = dark;
         this.expiresAt = expiresAt;
@@ -67,6 +71,14 @@ public final class ConnectSessionResponse {
         this.type = type;
         this.whitelist = whitelist;
         this.additionalProperties = additionalProperties;
+    }
+
+    /**
+     * @return Locked configuration settings supplied by the caller. Each key identifies a field the Connect user cannot change.
+     */
+    @JsonProperty("configuration_seed")
+    public Optional<Map<String, Object>> getConfigurationSeed() {
+        return configurationSeed;
     }
 
     /**
@@ -161,7 +173,8 @@ public final class ConnectSessionResponse {
     }
 
     private boolean equalTo(ConnectSessionResponse other) {
-        return connectionId.equals(other.connectionId)
+        return configurationSeed.equals(other.configurationSeed)
+                && connectionId.equals(other.connectionId)
                 && dark.equals(other.dark)
                 && expiresAt.equals(other.expiresAt)
                 && id.equals(other.id)
@@ -176,6 +189,7 @@ public final class ConnectSessionResponse {
     @java.lang.Override
     public int hashCode() {
         return Objects.hash(
+                this.configurationSeed,
                 this.connectionId,
                 this.dark,
                 this.expiresAt,
@@ -199,6 +213,8 @@ public final class ConnectSessionResponse {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Builder {
+        private Optional<Map<String, Object>> configurationSeed = Optional.empty();
+
         private Optional<String> connectionId = Optional.empty();
 
         private Optional<Boolean> dark = Optional.empty();
@@ -224,6 +240,7 @@ public final class ConnectSessionResponse {
         private Builder() {}
 
         public Builder from(ConnectSessionResponse other) {
+            configurationSeed(other.getConfigurationSeed());
             connectionId(other.getConnectionId());
             dark(other.getDark());
             expiresAt(other.getExpiresAt());
@@ -234,6 +251,20 @@ public final class ConnectSessionResponse {
             redirectUrl(other.getRedirectUrl());
             type(other.getType());
             whitelist(other.getWhitelist());
+            return this;
+        }
+
+        /**
+         * <p>Locked configuration settings supplied by the caller. Each key identifies a field the Connect user cannot change.</p>
+         */
+        @JsonSetter(value = "configuration_seed", nulls = Nulls.SKIP)
+        public Builder configurationSeed(Optional<Map<String, Object>> configurationSeed) {
+            this.configurationSeed = configurationSeed;
+            return this;
+        }
+
+        public Builder configurationSeed(Map<String, Object> configurationSeed) {
+            this.configurationSeed = Optional.ofNullable(configurationSeed);
             return this;
         }
 
@@ -379,6 +410,7 @@ public final class ConnectSessionResponse {
 
         public ConnectSessionResponse build() {
             return new ConnectSessionResponse(
+                    configurationSeed,
                     connectionId,
                     dark,
                     expiresAt,
@@ -394,7 +426,8 @@ public final class ConnectSessionResponse {
 
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
-            if (key.equalsIgnoreCase("connection_id")
+            if (key.equalsIgnoreCase("configuration_seed")
+                    || key.equalsIgnoreCase("connection_id")
                     || key.equalsIgnoreCase("dark")
                     || key.equalsIgnoreCase("expires_at")
                     || key.equalsIgnoreCase("id")

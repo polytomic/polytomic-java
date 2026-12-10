@@ -119,7 +119,8 @@ When omitted, automatic discovery defaults are conservative:
   source objects automatically.
 - `automatically_add_new_fields` defaults to enabling newly discovered fields
   on already selected objects.
-- `normalize_names` defaults to enabled.
+- `normalize_names` defaults to enabled, or to the only value the destination
+  supports. `legacy` cannot be selected for a new sync.
 
 ## Scheduling
 
@@ -425,9 +426,10 @@ client.bulkSync().get(
 Updates an existing bulk sync's top-level configuration.
 
 Updating a bulk sync is a **full replacement** of the sync's top-level
-configuration. Every field in the request body is written to the sync; any
-field you omit is cleared or reset to its default value. An empty or omitted
-`policies` list leaves the sync's current policies unchanged.
+configuration. Every field in the request body is written to the sync, and
+any field you omit is cleared or reset to its default value. There are two
+exceptions: an omitted `normalize_names` keeps its current value, and an empty
+or omitted `policies` list leaves the sync's current policies unchanged.
 
 To make a partial change — for example, toggling `active` or swapping a
 schedule — fetch the current sync with
@@ -439,14 +441,17 @@ Updates to `active`, `schedules`, and `policies` take effect immediately.
 Changes to source or destination configuration take effect on the sync's
 next execution.
 
-Because omitted fields are reset to their defaults, the discovery and
-naming options behave the same as on create when left out:
+Because omitted fields are reset to their defaults, the discovery
+options behave the same as on create when left out:
 
 - `automatically_add_new_objects` resets to not enabling newly discovered
   source objects automatically.
 - `automatically_add_new_fields` resets to enabling newly discovered
   fields on already selected objects.
-- `normalize_names` resets to enabled.
+
+A sync already set to `legacy` can keep it, but no other sync can be changed to
+`legacy`. If the destination supports only one `normalize_names` value, any
+update applies it, which can recompute destination table and field names.
 
 Send the existing values explicitly if you want to preserve a non-default or
 non-empty setting.
@@ -1660,6 +1665,12 @@ redirects them to `redirect_url`.
 
 Each session can create or reconnect one Connection.
 
+To set fields before Connect opens, send `configuration` with a single-entry
+`whitelist` for a new Connection. Connect hides the fields you supply and asks
+for any remaining fields. For example, to select the Data Manager API for
+Google Ads, send `whitelist: ["googleads"]` and
+`configuration: {"use_data_manager_apis": true}`.
+
 See also:
 
 - [Embedding authentication](../../../guides/embedding-authentication), a guide to using Polytomic Connect.
@@ -1698,6 +1709,14 @@ client.connections().connect(
 <dd>
 
 **access:** `Optional<List<ConnectAccessLevel>>` — Access levels the new connection requests: ["read"] for read-only access, or ["read", "write"] for full access, the default. Only some connection types support read-only access.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**configuration:** `Optional<Map<String, Object>>` — Partial, non-credential configuration for a new connection of exactly one type. The supplied fields are locked and hidden in Connect.
     
 </dd>
 </dl>
@@ -2359,207 +2378,678 @@ client.connections().getUsage("248df4b7-aa70-47b8-a036-33ac447e668d");
 </dl>
 </details>
 
-## QueryRunner
-<details><summary><code>client.queryRunner.runQuery(connectionId, request) -> RunQueryEnvelope</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Submits a query for asynchronous execution against the connection.
-
-This endpoint returns immediately with a query task ID. It does not wait for
-the query to finish. Poll [`GET /api/queries/{id}`](../../../../api-reference/query-runner/get-query) until `status`
-reaches `done`, `failed`, or `unknown`. These statuses are terminal.
-
-A Harbor-bound scoped credential can submit freeform SQL only against its
-Harbor's backing connection, even if its profile allows other connections.
-Other credentials retain their existing connection access. Query results are
-stored temporarily and may expire; use the `expires` field from the result
-endpoint to understand how long they remain available.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```java
-client.queryRunner().runQuery(
-    "248df4b7-aa70-47b8-a036-33ac447e668d",
-    RunQueryRequest
-        .builder()
-        .query("SELECT * FROM table")
-        .build()
-);
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**connectionId:** `String` — Unique identifier of the connection to run the query against
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**query:** `Optional<String>` — The query to execute against the connection
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**polytomicHarborSession:** `Optional<String>` — Harbor session token; when supplied, the session must be active and bound to this credential and Harbor.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**polytomicActivityRequestId:** `Optional<String>` — New nonzero UUID for each request, required for scoped credentials; a reused value is rejected.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
-<details><summary><code>client.queryRunner.getQuery(id) -> QueryResultsEnvelope</code></summary>
-<dl>
-<dd>
-
-#### 📝 Description
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-Fetches the latest status for a submitted query and, once complete, returns fields and paginated results.
-
-This endpoint is the second step of the query-runner flow. First call
-[`POST /api/connections/{connection_id}/query`](../../../api-reference/query-runner/run-query),
-then poll this endpoint with the returned ID.
-
-Results may be paginated across multiple blobs. When that happens, use the
-opaque `links.next` and `links.previous` URLs exactly as returned. Do not try to
-construct the `page` token yourself.
-
-Non-finite numeric results use JSON strings: `"NaN"`, `"Infinity"`, and
-`"-Infinity"`. Finite numbers remain JSON numbers, and SQL NULL remains `null`.
-This also applies inside lists, structs, and maps. These strings are
-indistinguishable from literal text with the same spelling.
-
-If the query is still running, the response may include only status metadata.
-The terminal statuses are `done`, `failed`, and `unknown`. An `unknown` status
-means execution started, but its durable terminal result was lost or expired.
-Stop polling when you receive any terminal status.
-
-If the task is complete but the caller is not the same user that created it,
-the endpoint returns `404`.
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### 🔌 Usage
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-```java
-client.queryRunner().getQuery(
-    "248df4b7-aa70-47b8-a036-33ac447e668d",
-    QueryRunnerGetQueryRequest
-        .builder()
-        .page("page")
-        .build()
-);
-```
-</dd>
-</dl>
-</dd>
-</dl>
-
-#### ⚙️ Parameters
-
-<dl>
-<dd>
-
-<dl>
-<dd>
-
-**id:** `String` — Unique identifier of the query task, as returned by POST /api/connections/{connection_id}/query
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**page:** `Optional<String>` — Opaque pagination token returned in the links.next or links.previous URL of the previous response
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**polytomicHarborSession:** `Optional<String>` — Harbor session token; when supplied, the session must be active and bound to this credential and Harbor.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**polytomicActivityRequestId:** `Optional<String>` — New nonzero UUID for each request, required for scoped credentials; a reused value is rejected.
-    
-</dd>
-</dl>
-</dd>
-</dl>
-
-
-</dd>
-</dl>
-</details>
-
 ## Schemas
+<details><summary><code>client.schemas.listCustomReports(connectionId) -> CustomReportListEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the custom reports defined on a connection.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().listCustomReports("248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.schemas.createCustomReport(connectionId, request) -> CustomReportEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a custom report and lists it as a schema on the connection.
+
+A saved report is listed as a schema on the connection, so a bulk sync selects
+it like any other schema. Its `schema_id` is derived from the report's name,
+such as `custom_report_daily_clicks` for "Daily clicks", and destinations name
+its table after it. The name must contain at least one ASCII letter or digit to
+derive the ID from. When another report on the connection already has that ID,
+the new report gets the first free numbered ID, such as
+`custom_report_daily_clicks_2`. The ID never changes afterwards, even when the
+report is renamed. The dataset cannot change either; create a new report to
+change it.
+
+To build a definition:
+
+1. Call [List datasets](../../../../api-reference/schemas/list-custom-report-datasets)
+   to choose a dataset and a time breakdown.
+2. Call [List fields](../../../../api-reference/schemas/list-custom-report-fields) for
+   that dataset to choose its fields and a time field.
+3. Optionally call [Validate](../../../../api-reference/schemas/validate-custom-report)
+   to check the definition before saving it.
+
+Until the connection's schemas have been listed for the first time the request
+returns `409`; retry shortly.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().createCustomReport(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    CreateCustomReportRequest
+        .builder()
+        .name("Daily campaign clicks")
+        .fields(
+            Optional.of(
+                Arrays.asList("segments.device", "campaign.name", "metrics.clicks")
+            )
+        )
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**dataset:** `Optional<String>` — Dataset the report is built on. Cannot change after creation. Omit to use the connection's default dataset on create, or to keep the report's dataset on update.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**fields:** `Optional<List<String>>` — IDs of the fields the report includes as columns, in order. The server works out from each field's kind which of them the report groups rows by; see breakdowns in the response.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `String` — Display name of the report
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timeField:** `Optional<String>` — Field the report is windowed and keyed on. Omit for running totals.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timeGranularity:** `Optional<String>` — Grain of the time field, such as day or hour, where the platform distinguishes one
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.schemas.listCustomReportDatasets(connectionId) -> CustomReportDatasetListEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the datasets a custom report on the connection may be built on.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().listCustomReportDatasets("248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.schemas.listCustomReportFields(connectionId) -> CustomReportFieldListEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists a dataset's fields for building custom reports.
+
+A report lists every field it includes in `fields`. Each field's `kind` says
+how it shapes the report:
+
+- The report groups its rows by `SEGMENT` fields: it has one row per
+  combination of their values and the time bucket. A saved report lists them
+  as `breakdowns`.
+- `ATTRIBUTE` fields describe the dataset's entity, such as a campaign's name,
+  and `METRIC` fields are values the report aggregates. Both add columns.
+- A `TIME` field may be the report's `time_field`.
+
+`incompatible_with` is symmetric. A field cannot be chosen when any field
+already chosen lists it, so a client can work out which fields remain
+available without calling the API again.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().listCustomReportFields(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    SchemasListCustomReportFieldsRequest
+        .builder()
+        .dataset("campaign")
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**dataset:** `String` — Dataset ID, as returned by the list datasets endpoint
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.schemas.validateCustomReport(connectionId, request) -> CustomReportValidationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Checks a custom report definition against the connection's platform without saving it.
+
+A definition the platform would reject returns `200` with `valid` set to
+`false` and the reasons in `errors`. Errors that are not about the definition,
+such as an unsupported connection, return the same status codes as
+[Create](../../../../../api-reference/schemas/create-custom-report).
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().validateCustomReport(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    ValidateCustomReportRequest
+        .builder()
+        .name("Daily campaign clicks")
+        .fields(
+            Optional.of(
+                Arrays.asList("segments.device", "campaign.name", "metrics.clicks")
+            )
+        )
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**dataset:** `Optional<String>` — Dataset the report is built on. Cannot change after creation. Omit to use the connection's default dataset on create, or to keep the report's dataset on update.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**fields:** `Optional<List<String>>` — IDs of the fields the report includes as columns, in order. The server works out from each field's kind which of them the report groups rows by; see breakdowns in the response.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `String` — Display name of the report
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timeField:** `Optional<String>` — Field the report is windowed and keyed on. Omit for running totals.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timeGranularity:** `Optional<String>` — Grain of the time field, such as day or hour, where the platform distinguishes one
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.schemas.getCustomReport(connectionId, reportId) -> CustomReportEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one custom report on a connection.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().getCustomReport("248df4b7-aa70-47b8-a036-33ac447e668d", "248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**reportId:** `String` — Unique identifier of the custom report
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.schemas.updateCustomReport(connectionId, reportId, request) -> CustomReportEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Replaces a custom report's name, fields, and time field.
+
+Send the whole definition; it replaces the saved one. Renaming a report keeps
+its `schema_id`. `dataset` must match the report's dataset or be omitted. The
+report's schema is refreshed after it is saved, so the next sync usually
+receives the new fields. If that refresh fails, the report is still saved and
+its schema is updated by the connection's next scheduled schema refresh.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().updateCustomReport(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    UpdateCustomReportRequest
+        .builder()
+        .name("Daily campaign clicks")
+        .fields(
+            Optional.of(
+                Arrays.asList("segments.device", "campaign.name", "metrics.clicks")
+            )
+        )
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**reportId:** `String` — Unique identifier of the custom report
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**dataset:** `Optional<String>` — Dataset the report is built on. Cannot change after creation. Omit to use the connection's default dataset on create, or to keep the report's dataset on update.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**fields:** `Optional<List<String>>` — IDs of the fields the report includes as columns, in order. The server works out from each field's kind which of them the report groups rows by; see breakdowns in the response.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `String` — Display name of the report
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timeField:** `Optional<String>` — Field the report is windowed and keyed on. Omit for running totals.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**timeGranularity:** `Optional<String>` — Grain of the time field, such as day or hour, where the platform distinguishes one
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.schemas.removeCustomReport(connectionId, reportId)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes a custom report and removes its schema from the connection.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.schemas().removeCustomReport("248df4b7-aa70-47b8-a036-33ac447e668d", "248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Connection that holds the custom reports
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**reportId:** `String` — Unique identifier of the custom report
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.schemas.upsertField(connectionId, schemaId, request)</code></summary>
 <dl>
 <dd>
@@ -3263,6 +3753,206 @@ client.schemas().getRecords("248df4b7-aa70-47b8-a036-33ac447e668d", "public.user
 <dd>
 
 **schemaId:** `String` — Identifier of the schema within the connection
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## QueryRunner
+<details><summary><code>client.queryRunner.runQuery(connectionId, request) -> RunQueryEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Submits a query for asynchronous execution against the connection.
+
+This endpoint returns immediately with a query task ID. It does not wait for
+the query to finish. Poll [`GET /api/queries/{id}`](../../../../api-reference/query-runner/get-query) until `status`
+reaches `done`, `failed`, or `unknown`. These statuses are terminal.
+
+A Harbor-bound scoped credential can submit freeform SQL only against its
+Harbor's backing connection, even if its profile allows other connections.
+Other credentials retain their existing connection access. Query results are
+stored temporarily and may expire; use the `expires` field from the result
+endpoint to understand how long they remain available.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.queryRunner().runQuery(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    RunQueryRequest
+        .builder()
+        .query("SELECT * FROM table")
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**connectionId:** `String` — Unique identifier of the connection to run the query against
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**query:** `Optional<String>` — The query to execute against the connection
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**polytomicHarborSession:** `Optional<String>` — Harbor session token; when supplied, the session must be active and bound to this credential and Harbor.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**polytomicActivityRequestId:** `Optional<String>` — New nonzero UUID for each request, required for scoped credentials; a reused value is rejected.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.queryRunner.getQuery(id) -> QueryResultsEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Fetches the latest status for a submitted query and, once complete, returns fields and paginated results.
+
+This endpoint is the second step of the query-runner flow. First call
+[`POST /api/connections/{connection_id}/query`](../../../api-reference/query-runner/run-query),
+then poll this endpoint with the returned ID.
+
+Results may be paginated across multiple blobs. When that happens, use the
+opaque `links.next` and `links.previous` URLs exactly as returned. Do not try to
+construct the `page` token yourself.
+
+Non-finite numeric results use JSON strings: `"NaN"`, `"Infinity"`, and
+`"-Infinity"`. Finite numbers remain JSON numbers, and SQL NULL remains `null`.
+This also applies inside lists, structs, and maps. These strings are
+indistinguishable from literal text with the same spelling.
+
+If the query is still running, the response may include only status metadata.
+The terminal statuses are `done`, `failed`, and `unknown`. An `unknown` status
+means execution started, but its durable terminal result was lost or expired.
+Stop polling when you receive any terminal status.
+
+If the task is complete but the caller is not the same user that created it,
+the endpoint returns `404`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.queryRunner().getQuery(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    QueryRunnerGetQueryRequest
+        .builder()
+        .page("page")
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `String` — Unique identifier of the query task, as returned by POST /api/connections/{connection_id}/query
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page:** `Optional<String>` — Opaque pagination token returned in the links.next or links.previous URL of the previous response
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**polytomicHarborSession:** `Optional<String>` — Harbor session token; when supplied, the session must be active and bound to this credential and Harbor.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**polytomicActivityRequestId:** `Optional<String>` — New nonzero UUID for each request, required for scoped credentials; a reused value is rejected.
     
 </dd>
 </dl>
@@ -6569,6 +7259,494 @@ client.harbors().runQuery(
 </dl>
 </details>
 
+<details><summary><code>client.harbors.listScheduledTasks(harborId) -> HarborScheduledTaskListEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists a Harbor's scheduled tasks for callers with Harbor Edit.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.harbors().listScheduledTasks("248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**harborId:** `String` — Unique identifier of the Harbor
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.harbors.createScheduledTask(harborId, request) -> HarborScheduledTaskEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a named scheduled task for callers with Harbor Edit.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.harbors().createScheduledTask(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    CreateHarborScheduledTaskRequest
+        .builder()
+        .channelId("channel_id")
+        .name("name")
+        .prompt("prompt")
+        .schedule(
+            ScheduledtaskScheduledTaskScheduleDefinition
+                .builder()
+                .frequency(ScheduledtaskScheduledTaskScheduleDefinitionFrequency.HOURLY)
+                .timezone("America/New_York")
+                .build()
+        )
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**harborId:** `String` — Unique identifier of the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**approveRoute:** `Optional<Boolean>` — Approve a changed Slack channel binding or installation
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**channelId:** `String` — Expected ID of the Harbor's linked Slack channel
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `String` — Name of the scheduled task within the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**prompt:** `String` — Markdown instructions for the Harbor agent
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**schedule:** `ScheduledtaskScheduledTaskScheduleDefinition` — Recurring schedule in the specified time zone, at most once per hour
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.harbors.getScheduledTask(harborId, taskName) -> HarborScheduledTaskEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns a scheduled task and its latest run status for callers with Harbor Edit.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.harbors().getScheduledTask("248df4b7-aa70-47b8-a036-33ac447e668d", "task_name");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**harborId:** `String` — Unique identifier of the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**taskName:** `String` — Name of the scheduled task within the Harbor
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.harbors.updateScheduledTask(harborId, taskName, request) -> HarborScheduledTaskEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Updates an existing scheduled task for callers with Harbor Edit.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.harbors().updateScheduledTask(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    "task_name",
+    UpdateHarborScheduledTaskRequest
+        .builder()
+        .channelId("channel_id")
+        .prompt("prompt")
+        .schedule(
+            ScheduledtaskScheduledTaskScheduleDefinition
+                .builder()
+                .frequency(ScheduledtaskScheduledTaskScheduleDefinitionFrequency.HOURLY)
+                .timezone("America/New_York")
+                .build()
+        )
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**harborId:** `String` — Unique identifier of the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**taskName:** `String` — Name of the scheduled task within the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**approveRoute:** `Optional<Boolean>` — Approve a changed Slack channel binding or installation
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**channelId:** `String` — Expected ID of the Harbor's linked Slack channel
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**prompt:** `String` — Markdown instructions for the Harbor agent
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**schedule:** `ScheduledtaskScheduledTaskScheduleDefinition` — Recurring schedule in the specified time zone, at most once per hour
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.harbors.activateScheduledTask(harborId, taskName, request) -> HarborScheduledTaskActivationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Sets whether a scheduled task is active for callers with Harbor Edit.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.harbors().activateScheduledTask(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    "task_name",
+    ActivateHarborScheduledTaskRequest
+        .builder()
+        .active(true)
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**harborId:** `String` — Unique identifier of the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**taskName:** `String` — Name of the scheduled task within the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**active:** `Boolean` — Whether the scheduled task should be active
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.harbors.runScheduledTask(harborId, taskName, request) -> QueuedHarborScheduledTaskEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Queues a run of an enabled scheduled task for callers with Harbor Edit.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.harbors().runScheduledTask(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    "task_name",
+    RunHarborScheduledTaskRequest
+        .builder()
+        .publish(true)
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**harborId:** `String` — Unique identifier of the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**taskName:** `String` — Name of the scheduled task within the Harbor
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**publish:** `Boolean` — Must be true to confirm publication to Slack
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.harbors.getStatus(harborId) -> HarborStatusEnvelope</code></summary>
 <dl>
 <dd>
@@ -6779,6 +7957,226 @@ client.identity().get();
 </details>
 
 ## Notifications
+<details><summary><code>client.notifications.getGlobalErrorSlackChannel() -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the Slack error notification channel and its inheritance settings.
+
+`binding` and `effective_binding` contain the Organization-wide default channel.
+`default_binding` is always null at this scope. With no channel selected, all
+three bindings are null and `source` is `none`.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.notifications().getGlobalErrorSlackChannel();
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.notifications.setGlobalErrorSlackChannel(request) -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Replaces the Slack error notification channel at this scope.
+
+Send both `installation_id` and `channel_id`. Polytomic validates the channel
+before replacing the selection. Failed validation leaves the current channel
+unchanged. Syncs without an explicit channel inherit this selection.
+
+A missing installation returns `404`; a disconnected installation returns `409`.
+An ineligible channel returns `400`. Slack rate limits return `429` with a
+`Retry-After` header, and an unavailable Slack connection returns `503`.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.notifications().setGlobalErrorSlackChannel(
+    SetSlackNotificationRequest
+        .builder()
+        .channelId("channel_id")
+        .installationId("248df4b7-aa70-47b8-a036-33ac447e668d")
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**channelId:** `String` — ID of an eligible Slack channel where Polytomic is invited
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**installationId:** `String` — Organization-specific installation ID from the Slack workspace list
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.notifications.deleteGlobalErrorSlackChannel() -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Removes the explicit Slack error notification channel at this scope.
+
+Removing the Organization default preserves explicit Model Sync and Bulk Sync
+channels. Syncs that inherit the default have no effective channel after removal.
+The response contains null bindings and `source: "none"`. Repeated removal has
+the same effect.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.notifications().deleteGlobalErrorSlackChannel();
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.notifications.getGlobalErrorSubscribers() -> GlobalErrorSubscribersResponse</code></summary>
 <dl>
 <dd>
@@ -7620,6 +9018,9 @@ client.organization().delete("248df4b7-aa70-47b8-a036-33ac447e668d");
 Lists every user in the caller's current organization.
 
 Returns user records including each user's ID, email, and assigned roles.
+
+A user API key can read user records in its own Organization without `query`
+permission on users.
 </dd>
 </dl>
 </dd>
@@ -7737,6 +9138,9 @@ client.users().createCurrentOrgUser(
 <dd>
 
 Returns a single user from the caller's current organization.
+
+A user API key can read user records in its own Organization without `query`
+permission on users.
 </dd>
 </dl>
 </dd>
@@ -10213,6 +11617,256 @@ client.bulkSync().errorHandling().update(
 <dd>
 
 **subscribers:** `Optional<List<String>>` — Email addresses notified when this sync fails. Replaces the current list; pass an empty list to unsubscribe everyone. Omit to leave the list unchanged.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.bulkSync.errorHandling.getSlack(id) -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the Slack error notification channel and its inheritance settings.
+
+With no explicit channel, the Bulk Sync inherits the Organization default.
+`source` is `sync`, `organization`, or `none` according to the effective selection.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.bulkSync().errorHandling().getSlack("248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `String` — Sync ID
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.bulkSync.errorHandling.setSlack(id, request) -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Replaces the Slack error notification channel at this scope.
+
+Send both `installation_id` and `channel_id` to select an explicit channel for
+this Bulk Sync. Polytomic validates the channel before replacing the selection.
+Failed validation leaves the current channel unchanged. The Organization default
+and other syncs are unchanged.
+
+A missing installation returns `404`; a disconnected installation returns `409`.
+An ineligible channel returns `400`. Slack rate limits return `429` with a
+`Retry-After` header, and an unavailable Slack connection returns `503`.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.bulkSync().errorHandling().setSlack(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    SetSlackSyncNotificationRequest
+        .builder()
+        .channelId("channel_id")
+        .installationId("248df4b7-aa70-47b8-a036-33ac447e668d")
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `String` — Sync ID
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `SetSlackSyncNotificationRequest` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.bulkSync.errorHandling.deleteSlack(id) -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Removes the explicit Slack error notification channel at this scope.
+
+The Bulk Sync returns to inheriting the Organization default. `binding` becomes
+null. If no default exists, `effective_binding` is null and `source` is `none`.
+Repeated removal has the same effect.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.bulkSync().errorHandling().deleteSlack("248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `String` — Sync ID
     
 </dd>
 </dl>
@@ -16625,6 +18279,149 @@ client.harbors().activity().get("248df4b7-aa70-47b8-a036-33ac447e668d");
 </dl>
 </details>
 
+## Integrations Slack Workspaces
+<details><summary><code>client.integrations.slack.workspaces.list() -> SlackWorkspacesEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists Slack workspaces linked to your Organization.
+
+Use each item's `id` as `installation_id` when discovering channels or configuring
+notifications. `team_id` identifies the Slack workspace and is not interchangeable
+with the installation ID. A workspace shared by several Organizations has a
+different installation ID in each Organization.
+
+The list includes disconnected installations so you can inspect saved
+configuration. `status` is the last known connection state, not a live health
+check. `configured` describes deployment configuration, not your Organization's
+Slack entitlement. This endpoint is available when Slack is disabled and accepts
+read-only API keys.
+
+Connect or reconnect Slack in Organization settings in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.integrations().slack().workspaces().list();
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.integrations.slack.workspaces.listChannels(installationId) -> SlackChannelsEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists eligible channels in an organization-linked Slack workspace.
+
+Use an `installation_id` from the Slack workspace list in the path. This is the
+Organization-specific installation UUID, not the Slack workspace ID.
+
+Polytomic returns active public and private channels where it is invited.
+Archived channels, direct messages, and shared or externally shared channels are
+excluded. Invite Polytomic to a channel in Slack before selecting it.
+
+Organization members can discover channels, including with read-only API keys.
+This includes eligible private channels visible to Polytomic. Listing channels
+does not grant permission to change notification settings. Saving a channel still
+requires Edit permission on the sync or on Organization settings for the global
+default. Organization-scoped credentials are also supported. Slack must be
+enabled for your Organization and configured for your deployment.
+
+Each request reads one Slack page of up to 200 channels before filtering. A page
+can be empty and still have a `next_page_token`. Pass that token as `page_token`
+and continue until it is empty. Keep the same installation across requests.
+
+A missing installation returns `404`. A disconnected installation returns
+`409`; reconnect it in Organization settings. Slack rate limits return `429`
+with a `Retry-After` header. An unavailable Slack connection returns `503`.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.integrations().slack().workspaces().listChannels(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    WorkspacesListChannelsRequest
+        .builder()
+        .pageToken("page_token")
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**installationId:** `String` — Organization-specific installation ID from the Slack workspace list
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**pageToken:** `Optional<String>` — Opaque continuation token from the previous page; omit on the first request
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## ModelSync Targets
 <details><summary><code>client.modelSync.targets.getTargetFields(id) -> TargetResponseEnvelope</code></summary>
 <dl>
@@ -17077,6 +18874,256 @@ client.modelSync().errorHandling().update(
 </dl>
 </details>
 
+<details><summary><code>client.modelSync.errorHandling.getSlack(id) -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the Slack error notification channel and its inheritance settings.
+
+With no explicit channel, the Model Sync inherits the Organization default.
+`source` is `sync`, `organization`, or `none` according to the effective selection.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.modelSync().errorHandling().getSlack("248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `String` — Sync ID
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.modelSync.errorHandling.setSlack(id, request) -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Replaces the Slack error notification channel at this scope.
+
+Send both `installation_id` and `channel_id` to select an explicit channel for
+this Model Sync. Polytomic validates the channel before replacing the selection.
+Failed validation leaves the current channel unchanged. The Organization default
+and other syncs are unchanged.
+
+A missing installation returns `404`; a disconnected installation returns `409`.
+An ineligible channel returns `400`. Slack rate limits return `429` with a
+`Retry-After` header, and an unavailable Slack connection returns `503`.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.modelSync().errorHandling().setSlack(
+    "248df4b7-aa70-47b8-a036-33ac447e668d",
+    SetSlackSyncNotificationRequest
+        .builder()
+        .channelId("channel_id")
+        .installationId("248df4b7-aa70-47b8-a036-33ac447e668d")
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `String` — Sync ID
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `SetSlackSyncNotificationRequest` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.modelSync.errorHandling.deleteSlack(id) -> SlackNotificationEnvelope</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Removes the explicit Slack error notification channel at this scope.
+
+The Model Sync returns to inheriting the Organization default. `binding` becomes
+null. If no default exists, `effective_binding` is null and `source` is `none`.
+Repeated removal has the same effect.
+
+The response includes the explicit channel, the Organization default available to
+a sync, and the effective channel after inheritance. A sync's explicit channel
+takes precedence even if its workspace disconnects. `effective_binding` describes
+configuration, not delivery health. Names reflect the last channel selection.
+
+Reading saved settings and removing a channel work even when Slack is disabled.
+Setting a channel requires Slack to be enabled for your Organization and
+configured for your deployment. These settings leave email subscribers unchanged.
+
+Organization members can read saved settings without additional permissions.
+Changing a sync's channel requires Edit permission on that sync. Changing the
+global channel requires Edit permission on Organization settings.
+Organization-scoped credentials are also supported.
+Read-only API keys can read settings and discover workspace channels but cannot
+change notification settings.
+
+Slack authorization and reconnection remain available in Organization settings
+in the web application.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.modelSync().errorHandling().deleteSlack("248df4b7-aa70-47b8-a036-33ac447e668d");
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `String` — Sync ID
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## ModelSync Executions
 <details><summary><code>client.modelSync.executions.list(syncId) -> ListExecutionResponseEnvelope</code></summary>
 <dl>
@@ -17476,6 +19523,100 @@ response contains a signed URL for each log file in that category.
 > 🚧 Signed URLs expire after a short period. If a URL has expired, re-request
 > it from this endpoint. To fetch a single file's URL directly, use
 > [`GET /api/syncs/{sync_id}/executions/{id}/{type}/{filename}`](../../../../../../api-reference/model-sync/executions/get-logs).
+
+## Log file format
+
+Each file is a JSON array of log entries. Most entries describe one record;
+some, such as a warning that counts the rows a filter dropped, describe the
+execution as a whole and carry no identity value. An execution may produce
+several files per log category; read every URL in the response to see all of
+its entries.
+
+> ⚠️ Files are gzip-compressed. HTTP clients that honor `Content-Encoding`
+> decompress them automatically; with `curl`, pass `--compressed`. If the body
+> you receive is still gzip, decompress it before parsing.
+
+Entries in any category may include `_polytomic_id`, an ID Polytomic assigns
+to a record that has no identity value. The same record has the same ID in
+every log category for the execution.
+
+Entries in every category except `records` may also include these keys:
+
+- `identity_mapping_index` and `identities`: present only when the sync matches
+  records on more than one identity mapping. `identities` lists each mapping's
+  source `field`, the record's `value` for it, and the destination
+  `target_field`. `identity_mapping_index` is the position in `identities` of
+  the mapping that matched the record, or `-1` when no single mapping did.
+
+### Errors
+
+Each entry in the `errors` category describes a record Polytomic could not
+write, whether the destination rejected it or it failed earlier, such as
+during a lookup or validation:
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `identity_field` | string | Field the sync uses to identify the record |
+| `identity_value` | string | The record's value for `identity_field` |
+| `mode` | string | `insert` or `update`, the operation that failed |
+| `error` | string | The error message Polytomic shows in the app |
+| `error_details` | object | Structured detail from the destination, when it provides any |
+| `record` | object | Values the sync tried to write, keyed by destination field, when available; always omitted when record logging is turned off |
+
+Read `error_details` instead of parsing `error`, whose wording may change. For
+Salesforce Model Syncs that write through the REST API, `error_details`
+contains an `errors` array with one object for each error Salesforce returned:
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `code` | string | The Salesforce error code, such as `INVALID_CROSS_REFERENCE_KEY` |
+| `message` | string | The message Salesforce returned |
+| `fields` | array of strings | Fields Salesforce named in the error |
+| `duplicate_rule` | string | For `DUPLICATES_DETECTED`, the duplicate rule that matched |
+| `matched_ids` | array of strings | For `DUPLICATES_DETECTED`, IDs of the existing records the rule matched |
+
+Keys with no value are omitted. For example:
+
+```json
+{
+  "identity_field": "email",
+  "identity_value": "jane@example.com",
+  "mode": "insert",
+  "error": "Salesforce rejected the record because it detected duplicates. Duplicate rule 'Standard Contact Duplicate Rule' matched records: 0035e00000AbCdEAAV.",
+  "error_details": {
+    "errors": [
+      {
+        "code": "DUPLICATES_DETECTED",
+        "message": "Use one of these records?",
+        "duplicate_rule": "Standard Contact Duplicate Rule",
+        "matched_ids": ["0035e00000AbCdEAAV"]
+      }
+    ]
+  }
+}
+```
+
+### Warnings
+
+Each entry in the `warnings` category describes a record the sync skipped or
+wrote differently than configured. It has `identity_field`, `identity_value`,
+`warning` (the message), and `warning_id` (a stable identifier for the kind of
+warning, or an empty string when the warning has none). When the warning concerns existing destination records, it also has
+`target_id_field` and `target_ids`.
+
+### Inserts, updates, and deletes
+
+Each entry in the `inserts`, `updates`, and `deletes` categories names a
+record the sync wrote. The record's identity value is keyed by the identity
+field's name, and the destination record ID, when known, is keyed by the
+destination ID field's name. `record` holds the values the sync wrote, keyed
+by destination field, when available. It is always omitted when record logging
+is turned off.
+
+### Records
+
+Each entry in the `records` category holds a source record's mapped values,
+keyed by field name, with every value as a string.
 </dd>
 </dl>
 </dd>

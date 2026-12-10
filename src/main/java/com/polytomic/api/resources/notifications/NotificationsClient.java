@@ -7,7 +7,9 @@ import com.polytomic.api.core.ClientOptions;
 import com.polytomic.api.core.IdempotentRequestOptions;
 import com.polytomic.api.core.RequestOptions;
 import com.polytomic.api.resources.notifications.requests.GlobalErrorSubscribersRequest;
+import com.polytomic.api.resources.notifications.requests.SetSlackNotificationRequest;
 import com.polytomic.api.types.GlobalErrorSubscribersResponse;
+import com.polytomic.api.types.SlackNotificationEnvelope;
 
 public class NotificationsClient {
     protected final ClientOptions clientOptions;
@@ -24,6 +26,167 @@ public class NotificationsClient {
      */
     public RawNotificationsClient withRawResponse() {
         return this.rawClient;
+    }
+
+    /**
+     * Returns the Slack error notification channel and its inheritance settings.
+     * <p><code>binding</code> and <code>effective_binding</code> contain the Organization-wide default channel.
+     * <code>default_binding</code> is always null at this scope. With no channel selected, all
+     * three bindings are null and <code>source</code> is <code>none</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public SlackNotificationEnvelope getGlobalErrorSlackChannel() {
+        return this.rawClient.getGlobalErrorSlackChannel().body();
+    }
+
+    /**
+     * Returns the Slack error notification channel and its inheritance settings.
+     * <p><code>binding</code> and <code>effective_binding</code> contain the Organization-wide default channel.
+     * <code>default_binding</code> is always null at this scope. With no channel selected, all
+     * three bindings are null and <code>source</code> is <code>none</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public SlackNotificationEnvelope getGlobalErrorSlackChannel(RequestOptions requestOptions) {
+        return this.rawClient.getGlobalErrorSlackChannel(requestOptions).body();
+    }
+
+    /**
+     * Replaces the Slack error notification channel at this scope.
+     * <p>Send both <code>installation_id</code> and <code>channel_id</code>. Polytomic validates the channel
+     * before replacing the selection. Failed validation leaves the current channel
+     * unchanged. Syncs without an explicit channel inherit this selection.</p>
+     * <p>A missing installation returns <code>404</code>; a disconnected installation returns <code>409</code>.
+     * An ineligible channel returns <code>400</code>. Slack rate limits return <code>429</code> with a
+     * <code>Retry-After</code> header, and an unavailable Slack connection returns <code>503</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public SlackNotificationEnvelope setGlobalErrorSlackChannel(SetSlackNotificationRequest request) {
+        return this.rawClient.setGlobalErrorSlackChannel(request).body();
+    }
+
+    /**
+     * Replaces the Slack error notification channel at this scope.
+     * <p>Send both <code>installation_id</code> and <code>channel_id</code>. Polytomic validates the channel
+     * before replacing the selection. Failed validation leaves the current channel
+     * unchanged. Syncs without an explicit channel inherit this selection.</p>
+     * <p>A missing installation returns <code>404</code>; a disconnected installation returns <code>409</code>.
+     * An ineligible channel returns <code>400</code>. Slack rate limits return <code>429</code> with a
+     * <code>Retry-After</code> header, and an unavailable Slack connection returns <code>503</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public SlackNotificationEnvelope setGlobalErrorSlackChannel(
+            SetSlackNotificationRequest request, IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .setGlobalErrorSlackChannel(request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Removes the explicit Slack error notification channel at this scope.
+     * <p>Removing the Organization default preserves explicit Model Sync and Bulk Sync
+     * channels. Syncs that inherit the default have no effective channel after removal.
+     * The response contains null bindings and <code>source: &quot;none&quot;</code>. Repeated removal has
+     * the same effect.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public SlackNotificationEnvelope deleteGlobalErrorSlackChannel() {
+        return this.rawClient.deleteGlobalErrorSlackChannel().body();
+    }
+
+    /**
+     * Removes the explicit Slack error notification channel at this scope.
+     * <p>Removing the Organization default preserves explicit Model Sync and Bulk Sync
+     * channels. Syncs that inherit the default have no effective channel after removal.
+     * The response contains null bindings and <code>source: &quot;none&quot;</code>. Repeated removal has
+     * the same effect.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public SlackNotificationEnvelope deleteGlobalErrorSlackChannel(IdempotentRequestOptions requestOptions) {
+        return this.rawClient.deleteGlobalErrorSlackChannel(requestOptions).body();
     }
 
     /**

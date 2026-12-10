@@ -216,7 +216,8 @@ public class AsyncRawBulkSyncClient {
      * source objects automatically.</li>
      * <li><code>automatically_add_new_fields</code> defaults to enabling newly discovered fields
      * on already selected objects.</li>
-     * <li><code>normalize_names</code> defaults to enabled.</li>
+     * <li><code>normalize_names</code> defaults to enabled, or to the only value the destination
+     * supports. <code>legacy</code> cannot be selected for a new sync.</li>
      * </ul>
      * <h2>Scheduling</h2>
      * <p>To sync the two selective groups of objects at different frequencies, add one
@@ -264,7 +265,8 @@ public class AsyncRawBulkSyncClient {
      * source objects automatically.</li>
      * <li><code>automatically_add_new_fields</code> defaults to enabling newly discovered fields
      * on already selected objects.</li>
-     * <li><code>normalize_names</code> defaults to enabled.</li>
+     * <li><code>normalize_names</code> defaults to enabled, or to the only value the destination
+     * supports. <code>legacy</code> cannot be selected for a new sync.</li>
      * </ul>
      * <h2>Scheduling</h2>
      * <p>To sync the two selective groups of objects at different frequencies, add one
@@ -521,9 +523,10 @@ public class AsyncRawBulkSyncClient {
     /**
      * Updates an existing bulk sync's top-level configuration.
      * <p>Updating a bulk sync is a <strong>full replacement</strong> of the sync's top-level
-     * configuration. Every field in the request body is written to the sync; any
-     * field you omit is cleared or reset to its default value. An empty or omitted
-     * <code>policies</code> list leaves the sync's current policies unchanged.</p>
+     * configuration. Every field in the request body is written to the sync, and
+     * any field you omit is cleared or reset to its default value. There are two
+     * exceptions: an omitted <code>normalize_names</code> keeps its current value, and an empty
+     * or omitted <code>policies</code> list leaves the sync's current policies unchanged.</p>
      * <p>To make a partial change — for example, toggling <code>active</code> or swapping a
      * schedule — fetch the current sync with
      * <a href="../../../../api-reference/bulk-sync/get"><code>GET /api/bulk/syncs/{id}</code></a>,
@@ -532,15 +535,17 @@ public class AsyncRawBulkSyncClient {
      * <p>Updates to <code>active</code>, <code>schedules</code>, and <code>policies</code> take effect immediately.
      * Changes to source or destination configuration take effect on the sync's
      * next execution.</p>
-     * <p>Because omitted fields are reset to their defaults, the discovery and
-     * naming options behave the same as on create when left out:</p>
+     * <p>Because omitted fields are reset to their defaults, the discovery
+     * options behave the same as on create when left out:</p>
      * <ul>
      * <li><code>automatically_add_new_objects</code> resets to not enabling newly discovered
      * source objects automatically.</li>
      * <li><code>automatically_add_new_fields</code> resets to enabling newly discovered
      * fields on already selected objects.</li>
-     * <li><code>normalize_names</code> resets to enabled.</li>
      * </ul>
+     * <p>A sync already set to <code>legacy</code> can keep it, but no other sync can be changed to
+     * <code>legacy</code>. If the destination supports only one <code>normalize_names</code> value, any
+     * update applies it, which can recompute destination table and field names.</p>
      * <p>Send the existing values explicitly if you want to preserve a non-default or
      * non-empty setting.</p>
      * <blockquote>
@@ -562,9 +567,10 @@ public class AsyncRawBulkSyncClient {
     /**
      * Updates an existing bulk sync's top-level configuration.
      * <p>Updating a bulk sync is a <strong>full replacement</strong> of the sync's top-level
-     * configuration. Every field in the request body is written to the sync; any
-     * field you omit is cleared or reset to its default value. An empty or omitted
-     * <code>policies</code> list leaves the sync's current policies unchanged.</p>
+     * configuration. Every field in the request body is written to the sync, and
+     * any field you omit is cleared or reset to its default value. There are two
+     * exceptions: an omitted <code>normalize_names</code> keeps its current value, and an empty
+     * or omitted <code>policies</code> list leaves the sync's current policies unchanged.</p>
      * <p>To make a partial change — for example, toggling <code>active</code> or swapping a
      * schedule — fetch the current sync with
      * <a href="../../../../api-reference/bulk-sync/get"><code>GET /api/bulk/syncs/{id}</code></a>,
@@ -573,15 +579,17 @@ public class AsyncRawBulkSyncClient {
      * <p>Updates to <code>active</code>, <code>schedules</code>, and <code>policies</code> take effect immediately.
      * Changes to source or destination configuration take effect on the sync's
      * next execution.</p>
-     * <p>Because omitted fields are reset to their defaults, the discovery and
-     * naming options behave the same as on create when left out:</p>
+     * <p>Because omitted fields are reset to their defaults, the discovery
+     * options behave the same as on create when left out:</p>
      * <ul>
      * <li><code>automatically_add_new_objects</code> resets to not enabling newly discovered
      * source objects automatically.</li>
      * <li><code>automatically_add_new_fields</code> resets to enabling newly discovered
      * fields on already selected objects.</li>
-     * <li><code>normalize_names</code> resets to enabled.</li>
      * </ul>
+     * <p>A sync already set to <code>legacy</code> can keep it, but no other sync can be changed to
+     * <code>legacy</code>. If the destination supports only one <code>normalize_names</code> value, any
+     * update applies it, which can recompute destination table and field names.</p>
      * <p>Send the existing values explicitly if you want to preserve a non-default or
      * non-empty setting.</p>
      * <blockquote>

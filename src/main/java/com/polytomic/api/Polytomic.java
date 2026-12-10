@@ -11,6 +11,7 @@ import com.polytomic.api.resources.entities.EntitiesClient;
 import com.polytomic.api.resources.events.EventsClient;
 import com.polytomic.api.resources.harbors.HarborsClient;
 import com.polytomic.api.resources.identity.IdentityClient;
+import com.polytomic.api.resources.integrations.IntegrationsClient;
 import com.polytomic.api.resources.jobs.JobsClient;
 import com.polytomic.api.resources.models.ModelsClient;
 import com.polytomic.api.resources.modelsync.ModelSyncClient;
@@ -33,9 +34,9 @@ public class Polytomic implements AutoCloseable {
 
     protected final Supplier<ConnectionsClient> connectionsClient;
 
-    protected final Supplier<QueryRunnerClient> queryRunnerClient;
-
     protected final Supplier<SchemasClient> schemasClient;
+
+    protected final Supplier<QueryRunnerClient> queryRunnerClient;
 
     protected final Supplier<ModelsClient> modelsClient;
 
@@ -65,14 +66,16 @@ public class Polytomic implements AutoCloseable {
 
     protected final Supplier<WebhooksClient> webhooksClient;
 
+    protected final Supplier<IntegrationsClient> integrationsClient;
+
     protected final Supplier<PermissionsClient> permissionsClient;
 
     public Polytomic(ClientOptions clientOptions) {
         this.clientOptions = clientOptions;
         this.bulkSyncClient = Suppliers.memoize(() -> new BulkSyncClient(clientOptions));
         this.connectionsClient = Suppliers.memoize(() -> new ConnectionsClient(clientOptions));
-        this.queryRunnerClient = Suppliers.memoize(() -> new QueryRunnerClient(clientOptions));
         this.schemasClient = Suppliers.memoize(() -> new SchemasClient(clientOptions));
+        this.queryRunnerClient = Suppliers.memoize(() -> new QueryRunnerClient(clientOptions));
         this.modelsClient = Suppliers.memoize(() -> new ModelsClient(clientOptions));
         this.modelSyncClient = Suppliers.memoize(() -> new ModelSyncClient(clientOptions));
         this.entitiesClient = Suppliers.memoize(() -> new EntitiesClient(clientOptions));
@@ -87,6 +90,7 @@ public class Polytomic implements AutoCloseable {
         this.recordViewLinksClient = Suppliers.memoize(() -> new RecordViewLinksClient(clientOptions));
         this.temporaryCredentialsClient = Suppliers.memoize(() -> new TemporaryCredentialsClient(clientOptions));
         this.webhooksClient = Suppliers.memoize(() -> new WebhooksClient(clientOptions));
+        this.integrationsClient = Suppliers.memoize(() -> new IntegrationsClient(clientOptions));
         this.permissionsClient = Suppliers.memoize(() -> new PermissionsClient(clientOptions));
     }
 
@@ -98,12 +102,12 @@ public class Polytomic implements AutoCloseable {
         return this.connectionsClient.get();
     }
 
-    public QueryRunnerClient queryRunner() {
-        return this.queryRunnerClient.get();
-    }
-
     public SchemasClient schemas() {
         return this.schemasClient.get();
+    }
+
+    public QueryRunnerClient queryRunner() {
+        return this.queryRunnerClient.get();
     }
 
     public ModelsClient models() {
@@ -160,6 +164,10 @@ public class Polytomic implements AutoCloseable {
 
     public WebhooksClient webhooks() {
         return this.webhooksClient.get();
+    }
+
+    public IntegrationsClient integrations() {
+        return this.integrationsClient.get();
     }
 
     public PermissionsClient permissions() {

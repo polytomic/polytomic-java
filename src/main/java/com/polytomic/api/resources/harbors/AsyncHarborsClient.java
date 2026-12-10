@@ -14,12 +14,16 @@ import com.polytomic.api.resources.harbors.activity.AsyncActivityClient;
 import com.polytomic.api.resources.harbors.connections.AsyncConnectionsClient;
 import com.polytomic.api.resources.harbors.contexts.AsyncContextsClient;
 import com.polytomic.api.resources.harbors.keys.AsyncKeysClient;
+import com.polytomic.api.resources.harbors.requests.ActivateHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.requests.CreateHarborRequest;
+import com.polytomic.api.resources.harbors.requests.CreateHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.requests.HarborsCloseSessionRequest;
 import com.polytomic.api.resources.harbors.requests.HarborsListRequest;
 import com.polytomic.api.resources.harbors.requests.RegisterHarborSessionRequest;
 import com.polytomic.api.resources.harbors.requests.RunHarborQueryRequest;
+import com.polytomic.api.resources.harbors.requests.RunHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.requests.UpdateHarborRequest;
+import com.polytomic.api.resources.harbors.requests.UpdateHarborScheduledTaskRequest;
 import com.polytomic.api.resources.harbors.savedqueries.AsyncSavedQueriesClient;
 import com.polytomic.api.resources.harbors.users.AsyncUsersClient;
 import com.polytomic.api.types.CloseHarborSessionEnvelope;
@@ -27,7 +31,11 @@ import com.polytomic.api.types.CreateHarborEnvelope;
 import com.polytomic.api.types.DeletedHarborEnvelope;
 import com.polytomic.api.types.HarborEnvelope;
 import com.polytomic.api.types.HarborListEnvelope;
+import com.polytomic.api.types.HarborScheduledTaskActivationEnvelope;
+import com.polytomic.api.types.HarborScheduledTaskEnvelope;
+import com.polytomic.api.types.HarborScheduledTaskListEnvelope;
 import com.polytomic.api.types.HarborStatusEnvelope;
+import com.polytomic.api.types.QueuedHarborScheduledTaskEnvelope;
 import com.polytomic.api.types.RegisterHarborSessionEnvelope;
 import com.polytomic.api.types.RunQueryEnvelope;
 import java.util.concurrent.CompletableFuture;
@@ -464,6 +472,207 @@ public class AsyncHarborsClient {
         CompletableFuture<PolytomicHttpResponse<RunQueryEnvelope>> rawFuture =
                 this.rawClient.runQuery(harborId, request, requestOptions);
         CompletableFuture<RunQueryEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Lists a Harbor's scheduled tasks for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskListEnvelope> listScheduledTasks(String harborId) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskListEnvelope>> rawFuture =
+                this.rawClient.listScheduledTasks(harborId);
+        CompletableFuture<HarborScheduledTaskListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Lists a Harbor's scheduled tasks for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskListEnvelope> listScheduledTasks(
+            String harborId, RequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskListEnvelope>> rawFuture =
+                this.rawClient.listScheduledTasks(harborId, requestOptions);
+        CompletableFuture<HarborScheduledTaskListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Creates a named scheduled task for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskEnvelope> createScheduledTask(
+            String harborId, CreateHarborScheduledTaskRequest request) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.createScheduledTask(harborId, request);
+        CompletableFuture<HarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Creates a named scheduled task for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskEnvelope> createScheduledTask(
+            String harborId, CreateHarborScheduledTaskRequest request, IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.createScheduledTask(harborId, request, requestOptions);
+        CompletableFuture<HarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Returns a scheduled task and its latest run status for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskEnvelope> getScheduledTask(String harborId, String taskName) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.getScheduledTask(harborId, taskName);
+        CompletableFuture<HarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Returns a scheduled task and its latest run status for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskEnvelope> getScheduledTask(
+            String harborId, String taskName, RequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.getScheduledTask(harborId, taskName, requestOptions);
+        CompletableFuture<HarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Updates an existing scheduled task for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskEnvelope> updateScheduledTask(
+            String harborId, String taskName, UpdateHarborScheduledTaskRequest request) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.updateScheduledTask(harborId, taskName, request);
+        CompletableFuture<HarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Updates an existing scheduled task for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskEnvelope> updateScheduledTask(
+            String harborId,
+            String taskName,
+            UpdateHarborScheduledTaskRequest request,
+            IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.updateScheduledTask(harborId, taskName, request, requestOptions);
+        CompletableFuture<HarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Sets whether a scheduled task is active for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskActivationEnvelope> activateScheduledTask(
+            String harborId, String taskName, ActivateHarborScheduledTaskRequest request) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskActivationEnvelope>> rawFuture =
+                this.rawClient.activateScheduledTask(harborId, taskName, request);
+        CompletableFuture<HarborScheduledTaskActivationEnvelope> future =
+                rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Sets whether a scheduled task is active for callers with Harbor Edit.
+     */
+    public CompletableFuture<HarborScheduledTaskActivationEnvelope> activateScheduledTask(
+            String harborId,
+            String taskName,
+            ActivateHarborScheduledTaskRequest request,
+            IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<HarborScheduledTaskActivationEnvelope>> rawFuture =
+                this.rawClient.activateScheduledTask(harborId, taskName, request, requestOptions);
+        CompletableFuture<HarborScheduledTaskActivationEnvelope> future =
+                rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Queues a run of an enabled scheduled task for callers with Harbor Edit.
+     */
+    public CompletableFuture<QueuedHarborScheduledTaskEnvelope> runScheduledTask(
+            String harborId, String taskName, RunHarborScheduledTaskRequest request) {
+        CompletableFuture<PolytomicHttpResponse<QueuedHarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.runScheduledTask(harborId, taskName, request);
+        CompletableFuture<QueuedHarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Queues a run of an enabled scheduled task for callers with Harbor Edit.
+     */
+    public CompletableFuture<QueuedHarborScheduledTaskEnvelope> runScheduledTask(
+            String harborId,
+            String taskName,
+            RunHarborScheduledTaskRequest request,
+            IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<QueuedHarborScheduledTaskEnvelope>> rawFuture =
+                this.rawClient.runScheduledTask(harborId, taskName, request, requestOptions);
+        CompletableFuture<QueuedHarborScheduledTaskEnvelope> future = rawFuture.thenApply(response -> response.body());
         future.whenComplete((result_, throwable_) -> {
             if (future.isCancelled()) {
                 rawFuture.cancel(true);

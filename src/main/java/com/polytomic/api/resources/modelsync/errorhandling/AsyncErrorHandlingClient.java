@@ -8,6 +8,8 @@ import com.polytomic.api.core.IdempotentRequestOptions;
 import com.polytomic.api.core.PolytomicHttpResponse;
 import com.polytomic.api.core.RequestOptions;
 import com.polytomic.api.resources.modelsync.errorhandling.requests.UpdateSyncErrorHandlingRequest;
+import com.polytomic.api.types.SetSlackSyncNotificationRequest;
+import com.polytomic.api.types.SlackNotificationEnvelope;
 import com.polytomic.api.types.SyncErrorHandlingEnvelope;
 import java.util.concurrent.CompletableFuture;
 
@@ -109,6 +111,210 @@ public class AsyncErrorHandlingClient {
         CompletableFuture<PolytomicHttpResponse<SyncErrorHandlingEnvelope>> rawFuture =
                 this.rawClient.update(id, request, requestOptions);
         CompletableFuture<SyncErrorHandlingEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Returns the Slack error notification channel and its inheritance settings.
+     * <p>With no explicit channel, the Model Sync inherits the Organization default.
+     * <code>source</code> is <code>sync</code>, <code>organization</code>, or <code>none</code> according to the effective selection.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public CompletableFuture<SlackNotificationEnvelope> getSlack(String id) {
+        CompletableFuture<PolytomicHttpResponse<SlackNotificationEnvelope>> rawFuture = this.rawClient.getSlack(id);
+        CompletableFuture<SlackNotificationEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Returns the Slack error notification channel and its inheritance settings.
+     * <p>With no explicit channel, the Model Sync inherits the Organization default.
+     * <code>source</code> is <code>sync</code>, <code>organization</code>, or <code>none</code> according to the effective selection.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public CompletableFuture<SlackNotificationEnvelope> getSlack(String id, RequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<SlackNotificationEnvelope>> rawFuture =
+                this.rawClient.getSlack(id, requestOptions);
+        CompletableFuture<SlackNotificationEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Replaces the Slack error notification channel at this scope.
+     * <p>Send both <code>installation_id</code> and <code>channel_id</code> to select an explicit channel for
+     * this Model Sync. Polytomic validates the channel before replacing the selection.
+     * Failed validation leaves the current channel unchanged. The Organization default
+     * and other syncs are unchanged.</p>
+     * <p>A missing installation returns <code>404</code>; a disconnected installation returns <code>409</code>.
+     * An ineligible channel returns <code>400</code>. Slack rate limits return <code>429</code> with a
+     * <code>Retry-After</code> header, and an unavailable Slack connection returns <code>503</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public CompletableFuture<SlackNotificationEnvelope> setSlack(String id, SetSlackSyncNotificationRequest request) {
+        CompletableFuture<PolytomicHttpResponse<SlackNotificationEnvelope>> rawFuture =
+                this.rawClient.setSlack(id, request);
+        CompletableFuture<SlackNotificationEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Replaces the Slack error notification channel at this scope.
+     * <p>Send both <code>installation_id</code> and <code>channel_id</code> to select an explicit channel for
+     * this Model Sync. Polytomic validates the channel before replacing the selection.
+     * Failed validation leaves the current channel unchanged. The Organization default
+     * and other syncs are unchanged.</p>
+     * <p>A missing installation returns <code>404</code>; a disconnected installation returns <code>409</code>.
+     * An ineligible channel returns <code>400</code>. Slack rate limits return <code>429</code> with a
+     * <code>Retry-After</code> header, and an unavailable Slack connection returns <code>503</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public CompletableFuture<SlackNotificationEnvelope> setSlack(
+            String id, SetSlackSyncNotificationRequest request, IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<SlackNotificationEnvelope>> rawFuture =
+                this.rawClient.setSlack(id, request, requestOptions);
+        CompletableFuture<SlackNotificationEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Removes the explicit Slack error notification channel at this scope.
+     * <p>The Model Sync returns to inheriting the Organization default. <code>binding</code> becomes
+     * null. If no default exists, <code>effective_binding</code> is null and <code>source</code> is <code>none</code>.
+     * Repeated removal has the same effect.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public CompletableFuture<SlackNotificationEnvelope> deleteSlack(String id) {
+        CompletableFuture<PolytomicHttpResponse<SlackNotificationEnvelope>> rawFuture = this.rawClient.deleteSlack(id);
+        CompletableFuture<SlackNotificationEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Removes the explicit Slack error notification channel at this scope.
+     * <p>The Model Sync returns to inheriting the Organization default. <code>binding</code> becomes
+     * null. If no default exists, <code>effective_binding</code> is null and <code>source</code> is <code>none</code>.
+     * Repeated removal has the same effect.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public CompletableFuture<SlackNotificationEnvelope> deleteSlack(
+            String id, IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<SlackNotificationEnvelope>> rawFuture =
+                this.rawClient.deleteSlack(id, requestOptions);
+        CompletableFuture<SlackNotificationEnvelope> future = rawFuture.thenApply(response -> response.body());
         future.whenComplete((result_, throwable_) -> {
             if (future.isCancelled()) {
                 rawFuture.cancel(true);

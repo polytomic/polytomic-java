@@ -52,7 +52,7 @@ public final class LogsIndexResponse {
     }
 
     /**
-     * @return Count and retrieval URL for the log of records deleted at the destination; omitted when no records were deleted
+     * @return Count and retrieval URL for the log of records deleted at the destination; omitted when the execution logged none
      */
     @JsonProperty("deletes")
     public Optional<LogsIndexEntry> getDeletes() {
@@ -60,7 +60,7 @@ public final class LogsIndexResponse {
     }
 
     /**
-     * @return Count and retrieval URL for the log of records that failed to write; omitted when no errors were produced
+     * @return Count and retrieval URL for the log of records that failed to write; omitted when the execution logged none
      */
     @JsonProperty("errors")
     public Optional<LogsIndexEntry> getErrors() {
@@ -68,7 +68,7 @@ public final class LogsIndexResponse {
     }
 
     /**
-     * @return Count and retrieval URL for the log of records inserted at the destination; omitted when no records were inserted
+     * @return Count and retrieval URL for the log of records inserted at the destination; omitted when the execution logged none
      */
     @JsonProperty("inserts")
     public Optional<LogsIndexEntry> getInserts() {
@@ -76,7 +76,7 @@ public final class LogsIndexResponse {
     }
 
     /**
-     * @return Count and retrieval URL for the log of every record processed by the execution; omitted when no records were processed
+     * @return Count and retrieval URL for the log of every record processed by the execution; omitted when the execution logged none
      */
     @JsonProperty("records")
     public Optional<LogsIndexEntry> getRecords() {
@@ -84,7 +84,7 @@ public final class LogsIndexResponse {
     }
 
     /**
-     * @return Count and retrieval URL for the log of records updated at the destination; omitted when no records were updated
+     * @return Count and retrieval URL for the log of records updated at the destination; omitted when the execution logged none
      */
     @JsonProperty("updates")
     public Optional<LogsIndexEntry> getUpdates() {
@@ -92,7 +92,7 @@ public final class LogsIndexResponse {
     }
 
     /**
-     * @return Count and retrieval URL for the log of records that produced warnings during the write; omitted when no warnings were produced
+     * @return Count and retrieval URL for the log of records that produced warnings during the write; omitted when the execution logged none
      */
     @JsonProperty("warnings")
     public Optional<LogsIndexEntry> getWarnings() {
@@ -162,7 +162,7 @@ public final class LogsIndexResponse {
         }
 
         /**
-         * <p>Count and retrieval URL for the log of records deleted at the destination; omitted when no records were deleted</p>
+         * <p>Count and retrieval URL for the log of records deleted at the destination; omitted when the execution logged none</p>
          */
         @JsonSetter(value = "deletes", nulls = Nulls.SKIP)
         public Builder deletes(Optional<LogsIndexEntry> deletes) {
@@ -176,7 +176,7 @@ public final class LogsIndexResponse {
         }
 
         /**
-         * <p>Count and retrieval URL for the log of records that failed to write; omitted when no errors were produced</p>
+         * <p>Count and retrieval URL for the log of records that failed to write; omitted when the execution logged none</p>
          */
         @JsonSetter(value = "errors", nulls = Nulls.SKIP)
         public Builder errors(Optional<LogsIndexEntry> errors) {
@@ -190,7 +190,7 @@ public final class LogsIndexResponse {
         }
 
         /**
-         * <p>Count and retrieval URL for the log of records inserted at the destination; omitted when no records were inserted</p>
+         * <p>Count and retrieval URL for the log of records inserted at the destination; omitted when the execution logged none</p>
          */
         @JsonSetter(value = "inserts", nulls = Nulls.SKIP)
         public Builder inserts(Optional<LogsIndexEntry> inserts) {
@@ -204,7 +204,7 @@ public final class LogsIndexResponse {
         }
 
         /**
-         * <p>Count and retrieval URL for the log of every record processed by the execution; omitted when no records were processed</p>
+         * <p>Count and retrieval URL for the log of every record processed by the execution; omitted when the execution logged none</p>
          */
         @JsonSetter(value = "records", nulls = Nulls.SKIP)
         public Builder records(Optional<LogsIndexEntry> records) {
@@ -218,7 +218,7 @@ public final class LogsIndexResponse {
         }
 
         /**
-         * <p>Count and retrieval URL for the log of records updated at the destination; omitted when no records were updated</p>
+         * <p>Count and retrieval URL for the log of records updated at the destination; omitted when the execution logged none</p>
          */
         @JsonSetter(value = "updates", nulls = Nulls.SKIP)
         public Builder updates(Optional<LogsIndexEntry> updates) {
@@ -232,7 +232,7 @@ public final class LogsIndexResponse {
         }
 
         /**
-         * <p>Count and retrieval URL for the log of records that produced warnings during the write; omitted when no warnings were produced</p>
+         * <p>Count and retrieval URL for the log of records that produced warnings during the write; omitted when the execution logged none</p>
          */
         @JsonSetter(value = "warnings", nulls = Nulls.SKIP)
         public Builder warnings(Optional<LogsIndexEntry> warnings) {

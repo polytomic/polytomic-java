@@ -24,6 +24,8 @@ public final class EventingSyncCompletedWithErrorsEvent {
 
     private final Optional<String> executionId;
 
+    private final Optional<String> logsUrl;
+
     private final Optional<Long> numberOfErrors;
 
     private final Optional<Long> numberOfWarnings;
@@ -41,6 +43,7 @@ public final class EventingSyncCompletedWithErrorsEvent {
     private EventingSyncCompletedWithErrorsEvent(
             Optional<String> error,
             Optional<String> executionId,
+            Optional<String> logsUrl,
             Optional<Long> numberOfErrors,
             Optional<Long> numberOfWarnings,
             Optional<String> organizationId,
@@ -50,6 +53,7 @@ public final class EventingSyncCompletedWithErrorsEvent {
             Map<String, Object> additionalProperties) {
         this.error = error;
         this.executionId = executionId;
+        this.logsUrl = logsUrl;
         this.numberOfErrors = numberOfErrors;
         this.numberOfWarnings = numberOfWarnings;
         this.organizationId = organizationId;
@@ -73,6 +77,14 @@ public final class EventingSyncCompletedWithErrorsEvent {
     @JsonProperty("execution_id")
     public Optional<String> getExecutionId() {
         return executionId;
+    }
+
+    /**
+     * @return Endpoint returning the index of record logs produced by this execution, including record errors and warnings. Record logs are written as the execution finishes, so the index can be empty for a few seconds after this event.
+     */
+    @JsonProperty("logs_url")
+    public Optional<String> getLogsUrl() {
+        return logsUrl;
     }
 
     /**
@@ -138,6 +150,7 @@ public final class EventingSyncCompletedWithErrorsEvent {
     private boolean equalTo(EventingSyncCompletedWithErrorsEvent other) {
         return error.equals(other.error)
                 && executionId.equals(other.executionId)
+                && logsUrl.equals(other.logsUrl)
                 && numberOfErrors.equals(other.numberOfErrors)
                 && numberOfWarnings.equals(other.numberOfWarnings)
                 && organizationId.equals(other.organizationId)
@@ -151,6 +164,7 @@ public final class EventingSyncCompletedWithErrorsEvent {
         return Objects.hash(
                 this.error,
                 this.executionId,
+                this.logsUrl,
                 this.numberOfErrors,
                 this.numberOfWarnings,
                 this.organizationId,
@@ -174,6 +188,8 @@ public final class EventingSyncCompletedWithErrorsEvent {
 
         private Optional<String> executionId = Optional.empty();
 
+        private Optional<String> logsUrl = Optional.empty();
+
         private Optional<Long> numberOfErrors = Optional.empty();
 
         private Optional<Long> numberOfWarnings = Optional.empty();
@@ -193,6 +209,7 @@ public final class EventingSyncCompletedWithErrorsEvent {
         public Builder from(EventingSyncCompletedWithErrorsEvent other) {
             error(other.getError());
             executionId(other.getExecutionId());
+            logsUrl(other.getLogsUrl());
             numberOfErrors(other.getNumberOfErrors());
             numberOfWarnings(other.getNumberOfWarnings());
             organizationId(other.getOrganizationId());
@@ -227,6 +244,20 @@ public final class EventingSyncCompletedWithErrorsEvent {
 
         public Builder executionId(String executionId) {
             this.executionId = Optional.ofNullable(executionId);
+            return this;
+        }
+
+        /**
+         * <p>Endpoint returning the index of record logs produced by this execution, including record errors and warnings. Record logs are written as the execution finishes, so the index can be empty for a few seconds after this event.</p>
+         */
+        @JsonSetter(value = "logs_url", nulls = Nulls.SKIP)
+        public Builder logsUrl(Optional<String> logsUrl) {
+            this.logsUrl = logsUrl;
+            return this;
+        }
+
+        public Builder logsUrl(String logsUrl) {
+            this.logsUrl = Optional.ofNullable(logsUrl);
             return this;
         }
 
@@ -318,6 +349,7 @@ public final class EventingSyncCompletedWithErrorsEvent {
             return new EventingSyncCompletedWithErrorsEvent(
                     error,
                     executionId,
+                    logsUrl,
                     numberOfErrors,
                     numberOfWarnings,
                     organizationId,
@@ -331,6 +363,7 @@ public final class EventingSyncCompletedWithErrorsEvent {
         private void putAdditionalPropertyFromJson(String key, Object value) {
             if (key.equalsIgnoreCase("error")
                     || key.equalsIgnoreCase("execution_id")
+                    || key.equalsIgnoreCase("logs_url")
                     || key.equalsIgnoreCase("number_of_errors")
                     || key.equalsIgnoreCase("number_of_warnings")
                     || key.equalsIgnoreCase("organization_id")

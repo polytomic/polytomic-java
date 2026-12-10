@@ -39,6 +39,8 @@ public class AsyncUsersClient {
     /**
      * Lists every user in the caller's current organization.
      * <p>Returns user records including each user's ID, email, and assigned roles.</p>
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CompletableFuture<CurrentOrgListUsersEnvelope> listCurrentOrgUsers() {
         CompletableFuture<PolytomicHttpResponse<CurrentOrgListUsersEnvelope>> rawFuture =
@@ -55,6 +57,8 @@ public class AsyncUsersClient {
     /**
      * Lists every user in the caller's current organization.
      * <p>Returns user records including each user's ID, email, and assigned roles.</p>
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CompletableFuture<CurrentOrgListUsersEnvelope> listCurrentOrgUsers(RequestOptions requestOptions) {
         CompletableFuture<PolytomicHttpResponse<CurrentOrgListUsersEnvelope>> rawFuture =
@@ -104,6 +108,8 @@ public class AsyncUsersClient {
 
     /**
      * Returns a single user from the caller's current organization.
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CompletableFuture<CurrentOrgUserEnvelope> getCurrentOrgUser(String id) {
         CompletableFuture<PolytomicHttpResponse<CurrentOrgUserEnvelope>> rawFuture =
@@ -119,6 +125,8 @@ public class AsyncUsersClient {
 
     /**
      * Returns a single user from the caller's current organization.
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CompletableFuture<CurrentOrgUserEnvelope> getCurrentOrgUser(String id, RequestOptions requestOptions) {
         CompletableFuture<PolytomicHttpResponse<CurrentOrgUserEnvelope>> rawFuture =

@@ -15,11 +15,18 @@ import com.polytomic.api.core.PolytomicHttpResponse;
 import com.polytomic.api.core.RequestOptions;
 import com.polytomic.api.core.RetryInterceptor;
 import com.polytomic.api.errors.BadRequestError;
+import com.polytomic.api.errors.ConflictError;
 import com.polytomic.api.errors.ForbiddenError;
 import com.polytomic.api.errors.InternalServerError;
+import com.polytomic.api.errors.NotFoundError;
+import com.polytomic.api.errors.ServiceUnavailableError;
+import com.polytomic.api.errors.TooManyRequestsError;
+import com.polytomic.api.errors.UnauthorizedError;
 import com.polytomic.api.resources.notifications.requests.GlobalErrorSubscribersRequest;
+import com.polytomic.api.resources.notifications.requests.SetSlackNotificationRequest;
 import com.polytomic.api.types.ApiError;
 import com.polytomic.api.types.GlobalErrorSubscribersResponse;
+import com.polytomic.api.types.SlackNotificationEnvelope;
 import java.io.IOException;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
@@ -34,6 +41,396 @@ public class RawNotificationsClient {
 
     public RawNotificationsClient(ClientOptions clientOptions) {
         this.clientOptions = clientOptions;
+    }
+
+    /**
+     * Returns the Slack error notification channel and its inheritance settings.
+     * <p><code>binding</code> and <code>effective_binding</code> contain the Organization-wide default channel.
+     * <code>default_binding</code> is always null at this scope. With no channel selected, all
+     * three bindings are null and <code>source</code> is <code>none</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public PolytomicHttpResponse<SlackNotificationEnvelope> getGlobalErrorSlackChannel() {
+        return getGlobalErrorSlackChannel(null);
+    }
+
+    /**
+     * Returns the Slack error notification channel and its inheritance settings.
+     * <p><code>binding</code> and <code>effective_binding</code> contain the Organization-wide default channel.
+     * <code>default_binding</code> is always null at this scope. With no channel selected, all
+     * three bindings are null and <code>source</code> is <code>none</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public PolytomicHttpResponse<SlackNotificationEnvelope> getGlobalErrorSlackChannel(RequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/notifications/global-error-slack-channel");
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("GET", null)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, SlackNotificationEnvelope.class),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 401:
+                        throw new UnauthorizedError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 409:
+                        throw new ConflictError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 429:
+                        throw new TooManyRequestsError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 503:
+                        throw new ServiceUnavailableError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Replaces the Slack error notification channel at this scope.
+     * <p>Send both <code>installation_id</code> and <code>channel_id</code>. Polytomic validates the channel
+     * before replacing the selection. Failed validation leaves the current channel
+     * unchanged. Syncs without an explicit channel inherit this selection.</p>
+     * <p>A missing installation returns <code>404</code>; a disconnected installation returns <code>409</code>.
+     * An ineligible channel returns <code>400</code>. Slack rate limits return <code>429</code> with a
+     * <code>Retry-After</code> header, and an unavailable Slack connection returns <code>503</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public PolytomicHttpResponse<SlackNotificationEnvelope> setGlobalErrorSlackChannel(
+            SetSlackNotificationRequest request) {
+        return setGlobalErrorSlackChannel(request, null);
+    }
+
+    /**
+     * Replaces the Slack error notification channel at this scope.
+     * <p>Send both <code>installation_id</code> and <code>channel_id</code>. Polytomic validates the channel
+     * before replacing the selection. Failed validation leaves the current channel
+     * unchanged. Syncs without an explicit channel inherit this selection.</p>
+     * <p>A missing installation returns <code>404</code>; a disconnected installation returns <code>409</code>.
+     * An ineligible channel returns <code>400</code>. Slack rate limits return <code>429</code> with a
+     * <code>Retry-After</code> header, and an unavailable Slack connection returns <code>503</code>.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public PolytomicHttpResponse<SlackNotificationEnvelope> setGlobalErrorSlackChannel(
+            SetSlackNotificationRequest request, IdempotentRequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/notifications/global-error-slack-channel");
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        RequestBody body;
+        try {
+            body = RequestBody.create(
+                    ObjectMappers.JSON_MAPPER.writeValueAsBytes(BodyProperties.merge(
+                            request, requestOptions != null ? requestOptions.getBodyProperties() : null)),
+                    MediaTypes.APPLICATION_JSON);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to serialize request", e);
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method("PUT", body)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, SlackNotificationEnvelope.class),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 401:
+                        throw new UnauthorizedError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 409:
+                        throw new ConflictError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 429:
+                        throw new TooManyRequestsError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 503:
+                        throw new ServiceUnavailableError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
+    }
+
+    /**
+     * Removes the explicit Slack error notification channel at this scope.
+     * <p>Removing the Organization default preserves explicit Model Sync and Bulk Sync
+     * channels. Syncs that inherit the default have no effective channel after removal.
+     * The response contains null bindings and <code>source: &quot;none&quot;</code>. Repeated removal has
+     * the same effect.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public PolytomicHttpResponse<SlackNotificationEnvelope> deleteGlobalErrorSlackChannel() {
+        return deleteGlobalErrorSlackChannel(null);
+    }
+
+    /**
+     * Removes the explicit Slack error notification channel at this scope.
+     * <p>Removing the Organization default preserves explicit Model Sync and Bulk Sync
+     * channels. Syncs that inherit the default have no effective channel after removal.
+     * The response contains null bindings and <code>source: &quot;none&quot;</code>. Repeated removal has
+     * the same effect.</p>
+     * <p>The response includes the explicit channel, the Organization default available to
+     * a sync, and the effective channel after inheritance. A sync's explicit channel
+     * takes precedence even if its workspace disconnects. <code>effective_binding</code> describes
+     * configuration, not delivery health. Names reflect the last channel selection.</p>
+     * <p>Reading saved settings and removing a channel work even when Slack is disabled.
+     * Setting a channel requires Slack to be enabled for your Organization and
+     * configured for your deployment. These settings leave email subscribers unchanged.</p>
+     * <p>Organization members can read saved settings without additional permissions.
+     * Changing a sync's channel requires Edit permission on that sync. Changing the
+     * global channel requires Edit permission on Organization settings.
+     * Organization-scoped credentials are also supported.
+     * Read-only API keys can read settings and discover workspace channels but cannot
+     * change notification settings.</p>
+     * <p>Slack authorization and reconnection remain available in Organization settings
+     * in the web application.</p>
+     */
+    public PolytomicHttpResponse<SlackNotificationEnvelope> deleteGlobalErrorSlackChannel(
+            IdempotentRequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("api/notifications/global-error-slack-channel");
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request okhttpRequest = new Request.Builder()
+                .url(httpUrl.build())
+                .method(
+                        "DELETE",
+                        BodyProperties.toRequestBody(
+                                requestOptions != null ? requestOptions.getBodyProperties() : null, null))
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json")
+                .build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        if (requestOptions != null && requestOptions.getMaxRetries().isPresent()) {
+            okhttpRequest = okhttpRequest
+                    .newBuilder()
+                    .tag(
+                            RetryInterceptor.MaxRetriesOverride.class,
+                            new RetryInterceptor.MaxRetriesOverride(
+                                    requestOptions.getMaxRetries().get()))
+                    .build();
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new PolytomicHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, SlackNotificationEnvelope.class),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 401:
+                        throw new UnauthorizedError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 404:
+                        throw new NotFoundError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 409:
+                        throw new ConflictError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 429:
+                        throw new TooManyRequestsError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 500:
+                        throw new InternalServerError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                    case 503:
+                        throw new ServiceUnavailableError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new PolytomicApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (JsonProcessingException e) {
+            throw new PolytomicException("Failed to deserialize response: " + e.getMessage(), e);
+        } catch (IOException e) {
+            throw new PolytomicException("Network error executing HTTP request", e);
+        }
     }
 
     /**

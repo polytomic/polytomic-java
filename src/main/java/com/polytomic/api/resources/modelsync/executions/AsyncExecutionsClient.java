@@ -320,6 +320,84 @@ public class AsyncExecutionsClient {
      * it from this endpoint. To fetch a single file's URL directly, use
      * <a href="../../../../../../api-reference/model-sync/executions/get-logs"><code>GET /api/syncs/{sync_id}/executions/{id}/{type}/{filename}</code></a>.</p>
      * </blockquote>
+     * <h2>Log file format</h2>
+     * <p>Each file is a JSON array of log entries. Most entries describe one record;
+     * some, such as a warning that counts the rows a filter dropped, describe the
+     * execution as a whole and carry no identity value. An execution may produce
+     * several files per log category; read every URL in the response to see all of
+     * its entries.</p>
+     * <blockquote>
+     * <p>⚠️ Files are gzip-compressed. HTTP clients that honor <code>Content-Encoding</code>
+     * decompress them automatically; with <code>curl</code>, pass <code>--compressed</code>. If the body
+     * you receive is still gzip, decompress it before parsing.</p>
+     * </blockquote>
+     * <p>Entries in any category may include <code>_polytomic_id</code>, an ID Polytomic assigns
+     * to a record that has no identity value. The same record has the same ID in
+     * every log category for the execution.</p>
+     * <p>Entries in every category except <code>records</code> may also include these keys:</p>
+     * <ul>
+     * <li><code>identity_mapping_index</code> and <code>identities</code>: present only when the sync matches
+     * records on more than one identity mapping. <code>identities</code> lists each mapping's
+     * source <code>field</code>, the record's <code>value</code> for it, and the destination
+     * <code>target_field</code>. <code>identity_mapping_index</code> is the position in <code>identities</code> of
+     * the mapping that matched the record, or <code>-1</code> when no single mapping did.</li>
+     * </ul>
+     * <h3>Errors</h3>
+     * <p>Each entry in the <code>errors</code> category describes a record Polytomic could not
+     * write, whether the destination rejected it or it failed earlier, such as
+     * during a lookup or validation:</p>
+     * <p>| Key | Type | Description |
+     * | --- | --- | --- |
+     * | <code>identity_field</code> | string | Field the sync uses to identify the record |
+     * | <code>identity_value</code> | string | The record's value for <code>identity_field</code> |
+     * | <code>mode</code> | string | <code>insert</code> or <code>update</code>, the operation that failed |
+     * | <code>error</code> | string | The error message Polytomic shows in the app |
+     * | <code>error_details</code> | object | Structured detail from the destination, when it provides any |
+     * | <code>record</code> | object | Values the sync tried to write, keyed by destination field, when available; always omitted when record logging is turned off |</p>
+     * <p>Read <code>error_details</code> instead of parsing <code>error</code>, whose wording may change. For
+     * Salesforce Model Syncs that write through the REST API, <code>error_details</code>
+     * contains an <code>errors</code> array with one object for each error Salesforce returned:</p>
+     * <p>| Key | Type | Description |
+     * | --- | --- | --- |
+     * | <code>code</code> | string | The Salesforce error code, such as <code>INVALID_CROSS_REFERENCE_KEY</code> |
+     * | <code>message</code> | string | The message Salesforce returned |
+     * | <code>fields</code> | array of strings | Fields Salesforce named in the error |
+     * | <code>duplicate_rule</code> | string | For <code>DUPLICATES_DETECTED</code>, the duplicate rule that matched |
+     * | <code>matched_ids</code> | array of strings | For <code>DUPLICATES_DETECTED</code>, IDs of the existing records the rule matched |</p>
+     * <p>Keys with no value are omitted. For example:</p>
+     * <pre><code class="language-json">{
+     *   &quot;identity_field&quot;: &quot;email&quot;,
+     *   &quot;identity_value&quot;: &quot;jane@example.com&quot;,
+     *   &quot;mode&quot;: &quot;insert&quot;,
+     *   &quot;error&quot;: &quot;Salesforce rejected the record because it detected duplicates. Duplicate rule 'Standard Contact Duplicate Rule' matched records: 0035e00000AbCdEAAV.&quot;,
+     *   &quot;error_details&quot;: {
+     *     &quot;errors&quot;: [
+     *       {
+     *         &quot;code&quot;: &quot;DUPLICATES_DETECTED&quot;,
+     *         &quot;message&quot;: &quot;Use one of these records?&quot;,
+     *         &quot;duplicate_rule&quot;: &quot;Standard Contact Duplicate Rule&quot;,
+     *         &quot;matched_ids&quot;: [&quot;0035e00000AbCdEAAV&quot;]
+     *       }
+     *     ]
+     *   }
+     * }
+     * </code></pre>
+     * <h3>Warnings</h3>
+     * <p>Each entry in the <code>warnings</code> category describes a record the sync skipped or
+     * wrote differently than configured. It has <code>identity_field</code>, <code>identity_value</code>,
+     * <code>warning</code> (the message), and <code>warning_id</code> (a stable identifier for the kind of
+     * warning, or an empty string when the warning has none). When the warning concerns existing destination records, it also has
+     * <code>target_id_field</code> and <code>target_ids</code>.</p>
+     * <h3>Inserts, updates, and deletes</h3>
+     * <p>Each entry in the <code>inserts</code>, <code>updates</code>, and <code>deletes</code> categories names a
+     * record the sync wrote. The record's identity value is keyed by the identity
+     * field's name, and the destination record ID, when known, is keyed by the
+     * destination ID field's name. <code>record</code> holds the values the sync wrote, keyed
+     * by destination field, when available. It is always omitted when record logging
+     * is turned off.</p>
+     * <h3>Records</h3>
+     * <p>Each entry in the <code>records</code> category holds a source record's mapped values,
+     * keyed by field name, with every value as a string.</p>
      */
     public CompletableFuture<ExecutionLogsResponseEnvelope> getLogUrls(
             String syncId, String id, ExecutionLogType type) {
@@ -343,6 +421,84 @@ public class AsyncExecutionsClient {
      * it from this endpoint. To fetch a single file's URL directly, use
      * <a href="../../../../../../api-reference/model-sync/executions/get-logs"><code>GET /api/syncs/{sync_id}/executions/{id}/{type}/{filename}</code></a>.</p>
      * </blockquote>
+     * <h2>Log file format</h2>
+     * <p>Each file is a JSON array of log entries. Most entries describe one record;
+     * some, such as a warning that counts the rows a filter dropped, describe the
+     * execution as a whole and carry no identity value. An execution may produce
+     * several files per log category; read every URL in the response to see all of
+     * its entries.</p>
+     * <blockquote>
+     * <p>⚠️ Files are gzip-compressed. HTTP clients that honor <code>Content-Encoding</code>
+     * decompress them automatically; with <code>curl</code>, pass <code>--compressed</code>. If the body
+     * you receive is still gzip, decompress it before parsing.</p>
+     * </blockquote>
+     * <p>Entries in any category may include <code>_polytomic_id</code>, an ID Polytomic assigns
+     * to a record that has no identity value. The same record has the same ID in
+     * every log category for the execution.</p>
+     * <p>Entries in every category except <code>records</code> may also include these keys:</p>
+     * <ul>
+     * <li><code>identity_mapping_index</code> and <code>identities</code>: present only when the sync matches
+     * records on more than one identity mapping. <code>identities</code> lists each mapping's
+     * source <code>field</code>, the record's <code>value</code> for it, and the destination
+     * <code>target_field</code>. <code>identity_mapping_index</code> is the position in <code>identities</code> of
+     * the mapping that matched the record, or <code>-1</code> when no single mapping did.</li>
+     * </ul>
+     * <h3>Errors</h3>
+     * <p>Each entry in the <code>errors</code> category describes a record Polytomic could not
+     * write, whether the destination rejected it or it failed earlier, such as
+     * during a lookup or validation:</p>
+     * <p>| Key | Type | Description |
+     * | --- | --- | --- |
+     * | <code>identity_field</code> | string | Field the sync uses to identify the record |
+     * | <code>identity_value</code> | string | The record's value for <code>identity_field</code> |
+     * | <code>mode</code> | string | <code>insert</code> or <code>update</code>, the operation that failed |
+     * | <code>error</code> | string | The error message Polytomic shows in the app |
+     * | <code>error_details</code> | object | Structured detail from the destination, when it provides any |
+     * | <code>record</code> | object | Values the sync tried to write, keyed by destination field, when available; always omitted when record logging is turned off |</p>
+     * <p>Read <code>error_details</code> instead of parsing <code>error</code>, whose wording may change. For
+     * Salesforce Model Syncs that write through the REST API, <code>error_details</code>
+     * contains an <code>errors</code> array with one object for each error Salesforce returned:</p>
+     * <p>| Key | Type | Description |
+     * | --- | --- | --- |
+     * | <code>code</code> | string | The Salesforce error code, such as <code>INVALID_CROSS_REFERENCE_KEY</code> |
+     * | <code>message</code> | string | The message Salesforce returned |
+     * | <code>fields</code> | array of strings | Fields Salesforce named in the error |
+     * | <code>duplicate_rule</code> | string | For <code>DUPLICATES_DETECTED</code>, the duplicate rule that matched |
+     * | <code>matched_ids</code> | array of strings | For <code>DUPLICATES_DETECTED</code>, IDs of the existing records the rule matched |</p>
+     * <p>Keys with no value are omitted. For example:</p>
+     * <pre><code class="language-json">{
+     *   &quot;identity_field&quot;: &quot;email&quot;,
+     *   &quot;identity_value&quot;: &quot;jane@example.com&quot;,
+     *   &quot;mode&quot;: &quot;insert&quot;,
+     *   &quot;error&quot;: &quot;Salesforce rejected the record because it detected duplicates. Duplicate rule 'Standard Contact Duplicate Rule' matched records: 0035e00000AbCdEAAV.&quot;,
+     *   &quot;error_details&quot;: {
+     *     &quot;errors&quot;: [
+     *       {
+     *         &quot;code&quot;: &quot;DUPLICATES_DETECTED&quot;,
+     *         &quot;message&quot;: &quot;Use one of these records?&quot;,
+     *         &quot;duplicate_rule&quot;: &quot;Standard Contact Duplicate Rule&quot;,
+     *         &quot;matched_ids&quot;: [&quot;0035e00000AbCdEAAV&quot;]
+     *       }
+     *     ]
+     *   }
+     * }
+     * </code></pre>
+     * <h3>Warnings</h3>
+     * <p>Each entry in the <code>warnings</code> category describes a record the sync skipped or
+     * wrote differently than configured. It has <code>identity_field</code>, <code>identity_value</code>,
+     * <code>warning</code> (the message), and <code>warning_id</code> (a stable identifier for the kind of
+     * warning, or an empty string when the warning has none). When the warning concerns existing destination records, it also has
+     * <code>target_id_field</code> and <code>target_ids</code>.</p>
+     * <h3>Inserts, updates, and deletes</h3>
+     * <p>Each entry in the <code>inserts</code>, <code>updates</code>, and <code>deletes</code> categories names a
+     * record the sync wrote. The record's identity value is keyed by the identity
+     * field's name, and the destination record ID, when known, is keyed by the
+     * destination ID field's name. <code>record</code> holds the values the sync wrote, keyed
+     * by destination field, when available. It is always omitted when record logging
+     * is turned off.</p>
+     * <h3>Records</h3>
+     * <p>Each entry in the <code>records</code> category holds a source record's mapped values,
+     * keyed by field name, with every value as a string.</p>
      */
     public CompletableFuture<ExecutionLogsResponseEnvelope> getLogUrls(
             String syncId, String id, ExecutionLogType type, RequestOptions requestOptions) {

@@ -50,6 +50,8 @@ public class RawUsersClient {
     /**
      * Lists every user in the caller's current organization.
      * <p>Returns user records including each user's ID, email, and assigned roles.</p>
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public PolytomicHttpResponse<CurrentOrgListUsersEnvelope> listCurrentOrgUsers() {
         return listCurrentOrgUsers(null);
@@ -58,6 +60,8 @@ public class RawUsersClient {
     /**
      * Lists every user in the caller's current organization.
      * <p>Returns user records including each user's ID, email, and assigned roles.</p>
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public PolytomicHttpResponse<CurrentOrgListUsersEnvelope> listCurrentOrgUsers(RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
@@ -204,6 +208,8 @@ public class RawUsersClient {
 
     /**
      * Returns a single user from the caller's current organization.
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public PolytomicHttpResponse<CurrentOrgUserEnvelope> getCurrentOrgUser(String id) {
         return getCurrentOrgUser(id, null);
@@ -211,6 +217,8 @@ public class RawUsersClient {
 
     /**
      * Returns a single user from the caller's current organization.
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public PolytomicHttpResponse<CurrentOrgUserEnvelope> getCurrentOrgUser(String id, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())

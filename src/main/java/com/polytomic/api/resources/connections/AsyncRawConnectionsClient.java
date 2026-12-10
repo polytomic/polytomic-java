@@ -669,6 +669,11 @@ public class AsyncRawConnectionsClient {
      * Polytomic Connect guides them through authentication and configuration, then
      * redirects them to <code>redirect_url</code>.</p>
      * <p>Each session can create or reconnect one Connection.</p>
+     * <p>To set fields before Connect opens, send <code>configuration</code> with a single-entry
+     * <code>whitelist</code> for a new Connection. Connect hides the fields you supply and asks
+     * for any remaining fields. For example, to select the Data Manager API for
+     * Google Ads, send <code>whitelist: [&quot;googleads&quot;]</code> and
+     * <code>configuration: {&quot;use_data_manager_apis&quot;: true}</code>.</p>
      * <p>See also:</p>
      * <ul>
      * <li><a href="../../../guides/embedding-authentication">Embedding authentication</a>, a guide to using Polytomic Connect.</li>
@@ -684,6 +689,11 @@ public class AsyncRawConnectionsClient {
      * Polytomic Connect guides them through authentication and configuration, then
      * redirects them to <code>redirect_url</code>.</p>
      * <p>Each session can create or reconnect one Connection.</p>
+     * <p>To set fields before Connect opens, send <code>configuration</code> with a single-entry
+     * <code>whitelist</code> for a new Connection. Connect hides the fields you supply and asks
+     * for any remaining fields. For example, to select the Data Manager API for
+     * Google Ads, send <code>whitelist: [&quot;googleads&quot;]</code> and
+     * <code>configuration: {&quot;use_data_manager_apis&quot;: true}</code>.</p>
      * <p>See also:</p>
      * <ul>
      * <li><a href="../../../guides/embedding-authentication">Embedding authentication</a>, a guide to using Polytomic Connect.</li>
@@ -744,6 +754,11 @@ public class AsyncRawConnectionsClient {
                     }
                     try {
                         switch (response.code()) {
+                            case 400:
+                                future.completeExceptionally(new BadRequestError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class),
+                                        response));
+                                return;
                             case 401:
                                 future.completeExceptionally(new UnauthorizedError(
                                         ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApiError.class),

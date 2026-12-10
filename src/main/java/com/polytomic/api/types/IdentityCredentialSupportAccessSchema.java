@@ -34,7 +34,7 @@ public final class IdentityCredentialSupportAccessSchema {
     }
 
     /**
-     * @return Approved support access request ID
+     * @return Support access request ID
      */
     @JsonProperty("request_id")
     public Optional<String> getRequestId() {
@@ -42,7 +42,7 @@ public final class IdentityCredentialSupportAccessSchema {
     }
 
     /**
-     * @return Active support user backing this grant
+     * @return Active support user backing a staff-approved grant
      */
     @JsonProperty("support_user_id")
     public Optional<String> getSupportUserId() {
@@ -96,7 +96,7 @@ public final class IdentityCredentialSupportAccessSchema {
         }
 
         /**
-         * <p>Approved support access request ID</p>
+         * <p>Support access request ID</p>
          */
         @JsonSetter(value = "request_id", nulls = Nulls.SKIP)
         public Builder requestId(Optional<String> requestId) {
@@ -110,7 +110,7 @@ public final class IdentityCredentialSupportAccessSchema {
         }
 
         /**
-         * <p>Active support user backing this grant</p>
+         * <p>Active support user backing a staff-approved grant</p>
          */
         @JsonSetter(value = "support_user_id", nulls = Nulls.SKIP)
         public Builder supportUserId(Optional<String> supportUserId) {

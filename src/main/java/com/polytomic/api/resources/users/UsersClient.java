@@ -37,6 +37,8 @@ public class UsersClient {
     /**
      * Lists every user in the caller's current organization.
      * <p>Returns user records including each user's ID, email, and assigned roles.</p>
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CurrentOrgListUsersEnvelope listCurrentOrgUsers() {
         return this.rawClient.listCurrentOrgUsers().body();
@@ -45,6 +47,8 @@ public class UsersClient {
     /**
      * Lists every user in the caller's current organization.
      * <p>Returns user records including each user's ID, email, and assigned roles.</p>
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CurrentOrgListUsersEnvelope listCurrentOrgUsers(RequestOptions requestOptions) {
         return this.rawClient.listCurrentOrgUsers(requestOptions).body();
@@ -71,6 +75,8 @@ public class UsersClient {
 
     /**
      * Returns a single user from the caller's current organization.
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CurrentOrgUserEnvelope getCurrentOrgUser(String id) {
         return this.rawClient.getCurrentOrgUser(id).body();
@@ -78,6 +84,8 @@ public class UsersClient {
 
     /**
      * Returns a single user from the caller's current organization.
+     * <p>A user API key can read user records in its own Organization without <code>query</code>
+     * permission on users.</p>
      */
     public CurrentOrgUserEnvelope getCurrentOrgUser(String id, RequestOptions requestOptions) {
         return this.rawClient.getCurrentOrgUser(id, requestOptions).body();

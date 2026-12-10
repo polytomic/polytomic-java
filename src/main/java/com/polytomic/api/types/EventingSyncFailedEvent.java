@@ -24,6 +24,8 @@ public final class EventingSyncFailedEvent {
 
     private final Optional<String> executionId;
 
+    private final Optional<String> logsUrl;
+
     private final Optional<String> organizationId;
 
     private final Optional<String> syncId;
@@ -37,6 +39,7 @@ public final class EventingSyncFailedEvent {
     private EventingSyncFailedEvent(
             Optional<String> error,
             Optional<String> executionId,
+            Optional<String> logsUrl,
             Optional<String> organizationId,
             Optional<String> syncId,
             Optional<String> syncName,
@@ -44,6 +47,7 @@ public final class EventingSyncFailedEvent {
             Map<String, Object> additionalProperties) {
         this.error = error;
         this.executionId = executionId;
+        this.logsUrl = logsUrl;
         this.organizationId = organizationId;
         this.syncId = syncId;
         this.syncName = syncName;
@@ -65,6 +69,14 @@ public final class EventingSyncFailedEvent {
     @JsonProperty("execution_id")
     public Optional<String> getExecutionId() {
         return executionId;
+    }
+
+    /**
+     * @return Endpoint returning the index of record logs produced by this execution, including any record errors. Record logs are written as the execution finishes, so the index can be empty for a few seconds after this event.
+     */
+    @JsonProperty("logs_url")
+    public Optional<String> getLogsUrl() {
+        return logsUrl;
     }
 
     /**
@@ -113,6 +125,7 @@ public final class EventingSyncFailedEvent {
     private boolean equalTo(EventingSyncFailedEvent other) {
         return error.equals(other.error)
                 && executionId.equals(other.executionId)
+                && logsUrl.equals(other.logsUrl)
                 && organizationId.equals(other.organizationId)
                 && syncId.equals(other.syncId)
                 && syncName.equals(other.syncName)
@@ -122,7 +135,13 @@ public final class EventingSyncFailedEvent {
     @java.lang.Override
     public int hashCode() {
         return Objects.hash(
-                this.error, this.executionId, this.organizationId, this.syncId, this.syncName, this.targetConnectionId);
+                this.error,
+                this.executionId,
+                this.logsUrl,
+                this.organizationId,
+                this.syncId,
+                this.syncName,
+                this.targetConnectionId);
     }
 
     @java.lang.Override
@@ -140,6 +159,8 @@ public final class EventingSyncFailedEvent {
 
         private Optional<String> executionId = Optional.empty();
 
+        private Optional<String> logsUrl = Optional.empty();
+
         private Optional<String> organizationId = Optional.empty();
 
         private Optional<String> syncId = Optional.empty();
@@ -155,6 +176,7 @@ public final class EventingSyncFailedEvent {
         public Builder from(EventingSyncFailedEvent other) {
             error(other.getError());
             executionId(other.getExecutionId());
+            logsUrl(other.getLogsUrl());
             organizationId(other.getOrganizationId());
             syncId(other.getSyncId());
             syncName(other.getSyncName());
@@ -187,6 +209,20 @@ public final class EventingSyncFailedEvent {
 
         public Builder executionId(String executionId) {
             this.executionId = Optional.ofNullable(executionId);
+            return this;
+        }
+
+        /**
+         * <p>Endpoint returning the index of record logs produced by this execution, including any record errors. Record logs are written as the execution finishes, so the index can be empty for a few seconds after this event.</p>
+         */
+        @JsonSetter(value = "logs_url", nulls = Nulls.SKIP)
+        public Builder logsUrl(Optional<String> logsUrl) {
+            this.logsUrl = logsUrl;
+            return this;
+        }
+
+        public Builder logsUrl(String logsUrl) {
+            this.logsUrl = Optional.ofNullable(logsUrl);
             return this;
         }
 
@@ -248,13 +284,21 @@ public final class EventingSyncFailedEvent {
 
         public EventingSyncFailedEvent build() {
             return new EventingSyncFailedEvent(
-                    error, executionId, organizationId, syncId, syncName, targetConnectionId, additionalProperties);
+                    error,
+                    executionId,
+                    logsUrl,
+                    organizationId,
+                    syncId,
+                    syncName,
+                    targetConnectionId,
+                    additionalProperties);
         }
 
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
             if (key.equalsIgnoreCase("error")
                     || key.equalsIgnoreCase("execution_id")
+                    || key.equalsIgnoreCase("logs_url")
                     || key.equalsIgnoreCase("organization_id")
                     || key.equalsIgnoreCase("sync_id")
                     || key.equalsIgnoreCase("sync_name")

@@ -40,6 +40,8 @@ public final class GetIdentityResponseSchema {
 
     private final Optional<String> organizationName;
 
+    private final Optional<String> partnerId;
+
     private final Optional<String> role;
 
     private final Map<String, Object> additionalProperties;
@@ -55,6 +57,7 @@ public final class GetIdentityResponseSchema {
             Optional<Boolean> isUser,
             Optional<String> organizationId,
             Optional<String> organizationName,
+            Optional<String> partnerId,
             Optional<String> role,
             Map<String, Object> additionalProperties) {
         this.credential = credential;
@@ -67,6 +70,7 @@ public final class GetIdentityResponseSchema {
         this.isUser = isUser;
         this.organizationId = organizationId;
         this.organizationName = organizationName;
+        this.partnerId = partnerId;
         this.role = role;
         this.additionalProperties = additionalProperties;
     }
@@ -152,6 +156,14 @@ public final class GetIdentityResponseSchema {
     }
 
     /**
+     * @return The ID of the authenticated partner
+     */
+    @JsonProperty("partner_id")
+    public Optional<String> getPartnerId() {
+        return partnerId;
+    }
+
+    /**
      * @return Deprecated legacy role name. Populated only for user callers.
      */
     @JsonProperty("role")
@@ -181,6 +193,7 @@ public final class GetIdentityResponseSchema {
                 && isUser.equals(other.isUser)
                 && organizationId.equals(other.organizationId)
                 && organizationName.equals(other.organizationName)
+                && partnerId.equals(other.partnerId)
                 && role.equals(other.role);
     }
 
@@ -197,6 +210,7 @@ public final class GetIdentityResponseSchema {
                 this.isUser,
                 this.organizationId,
                 this.organizationName,
+                this.partnerId,
                 this.role);
     }
 
@@ -231,6 +245,8 @@ public final class GetIdentityResponseSchema {
 
         private Optional<String> organizationName = Optional.empty();
 
+        private Optional<String> partnerId = Optional.empty();
+
         private Optional<String> role = Optional.empty();
 
         private Map<String, Object> additionalProperties = new HashMap<>();
@@ -248,6 +264,7 @@ public final class GetIdentityResponseSchema {
             isUser(other.getIsUser());
             organizationId(other.getOrganizationId());
             organizationName(other.getOrganizationName());
+            partnerId(other.getPartnerId());
             role(other.getRole());
             return this;
         }
@@ -393,6 +410,20 @@ public final class GetIdentityResponseSchema {
         }
 
         /**
+         * <p>The ID of the authenticated partner</p>
+         */
+        @JsonSetter(value = "partner_id", nulls = Nulls.SKIP)
+        public Builder partnerId(Optional<String> partnerId) {
+            this.partnerId = partnerId;
+            return this;
+        }
+
+        public Builder partnerId(String partnerId) {
+            this.partnerId = Optional.ofNullable(partnerId);
+            return this;
+        }
+
+        /**
          * <p>Deprecated legacy role name. Populated only for user callers.</p>
          */
         @JsonSetter(value = "role", nulls = Nulls.SKIP)
@@ -418,6 +449,7 @@ public final class GetIdentityResponseSchema {
                     isUser,
                     organizationId,
                     organizationName,
+                    partnerId,
                     role,
                     additionalProperties);
         }
@@ -434,6 +466,7 @@ public final class GetIdentityResponseSchema {
                     || key.equalsIgnoreCase("is_user")
                     || key.equalsIgnoreCase("organization_id")
                     || key.equalsIgnoreCase("organization_name")
+                    || key.equalsIgnoreCase("partner_id")
                     || key.equalsIgnoreCase("role")) {
                 return;
             }

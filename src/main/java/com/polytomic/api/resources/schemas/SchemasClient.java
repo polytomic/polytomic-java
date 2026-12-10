@@ -6,11 +6,20 @@ package com.polytomic.api.resources.schemas;
 import com.polytomic.api.core.ClientOptions;
 import com.polytomic.api.core.IdempotentRequestOptions;
 import com.polytomic.api.core.RequestOptions;
+import com.polytomic.api.resources.schemas.requests.CreateCustomReportRequest;
 import com.polytomic.api.resources.schemas.requests.PatchSchemaFieldRequest;
+import com.polytomic.api.resources.schemas.requests.SchemasListCustomReportFieldsRequest;
 import com.polytomic.api.resources.schemas.requests.SetPrimaryKeysRequest;
+import com.polytomic.api.resources.schemas.requests.UpdateCustomReportRequest;
 import com.polytomic.api.resources.schemas.requests.UpsertSchemaFieldRequest;
+import com.polytomic.api.resources.schemas.requests.ValidateCustomReportRequest;
 import com.polytomic.api.types.BulkSyncSourceSchemaEnvelope;
 import com.polytomic.api.types.BulkSyncSourceStatusEnvelope;
+import com.polytomic.api.types.CustomReportDatasetListEnvelope;
+import com.polytomic.api.types.CustomReportEnvelope;
+import com.polytomic.api.types.CustomReportFieldListEnvelope;
+import com.polytomic.api.types.CustomReportListEnvelope;
+import com.polytomic.api.types.CustomReportValidationEnvelope;
 import com.polytomic.api.types.SchemaFieldResponseEnvelope;
 import com.polytomic.api.types.SchemaRecordsResponseEnvelope;
 
@@ -29,6 +38,229 @@ public class SchemasClient {
      */
     public RawSchemasClient withRawResponse() {
         return this.rawClient;
+    }
+
+    /**
+     * Lists the custom reports defined on a connection.
+     */
+    public CustomReportListEnvelope listCustomReports(String connectionId) {
+        return this.rawClient.listCustomReports(connectionId).body();
+    }
+
+    /**
+     * Lists the custom reports defined on a connection.
+     */
+    public CustomReportListEnvelope listCustomReports(String connectionId, RequestOptions requestOptions) {
+        return this.rawClient.listCustomReports(connectionId, requestOptions).body();
+    }
+
+    /**
+     * Creates a custom report and lists it as a schema on the connection.
+     * <p>A saved report is listed as a schema on the connection, so a bulk sync selects
+     * it like any other schema. Its <code>schema_id</code> is derived from the report's name,
+     * such as <code>custom_report_daily_clicks</code> for &quot;Daily clicks&quot;, and destinations name
+     * its table after it. The name must contain at least one ASCII letter or digit to
+     * derive the ID from. When another report on the connection already has that ID,
+     * the new report gets the first free numbered ID, such as
+     * <code>custom_report_daily_clicks_2</code>. The ID never changes afterwards, even when the
+     * report is renamed. The dataset cannot change either; create a new report to
+     * change it.</p>
+     * <p>To build a definition:</p>
+     * <ol>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-datasets">List datasets</a>
+     * to choose a dataset and a time breakdown.</li>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-fields">List fields</a> for
+     * that dataset to choose its fields and a time field.</li>
+     * <li>Optionally call <a href="../../../../api-reference/schemas/validate-custom-report">Validate</a>
+     * to check the definition before saving it.</li>
+     * </ol>
+     * <p>Until the connection's schemas have been listed for the first time the request
+     * returns <code>409</code>; retry shortly.</p>
+     */
+    public CustomReportEnvelope createCustomReport(String connectionId, CreateCustomReportRequest request) {
+        return this.rawClient.createCustomReport(connectionId, request).body();
+    }
+
+    /**
+     * Creates a custom report and lists it as a schema on the connection.
+     * <p>A saved report is listed as a schema on the connection, so a bulk sync selects
+     * it like any other schema. Its <code>schema_id</code> is derived from the report's name,
+     * such as <code>custom_report_daily_clicks</code> for &quot;Daily clicks&quot;, and destinations name
+     * its table after it. The name must contain at least one ASCII letter or digit to
+     * derive the ID from. When another report on the connection already has that ID,
+     * the new report gets the first free numbered ID, such as
+     * <code>custom_report_daily_clicks_2</code>. The ID never changes afterwards, even when the
+     * report is renamed. The dataset cannot change either; create a new report to
+     * change it.</p>
+     * <p>To build a definition:</p>
+     * <ol>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-datasets">List datasets</a>
+     * to choose a dataset and a time breakdown.</li>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-fields">List fields</a> for
+     * that dataset to choose its fields and a time field.</li>
+     * <li>Optionally call <a href="../../../../api-reference/schemas/validate-custom-report">Validate</a>
+     * to check the definition before saving it.</li>
+     * </ol>
+     * <p>Until the connection's schemas have been listed for the first time the request
+     * returns <code>409</code>; retry shortly.</p>
+     */
+    public CustomReportEnvelope createCustomReport(
+            String connectionId, CreateCustomReportRequest request, IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .createCustomReport(connectionId, request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Lists the datasets a custom report on the connection may be built on.
+     */
+    public CustomReportDatasetListEnvelope listCustomReportDatasets(String connectionId) {
+        return this.rawClient.listCustomReportDatasets(connectionId).body();
+    }
+
+    /**
+     * Lists the datasets a custom report on the connection may be built on.
+     */
+    public CustomReportDatasetListEnvelope listCustomReportDatasets(
+            String connectionId, RequestOptions requestOptions) {
+        return this.rawClient
+                .listCustomReportDatasets(connectionId, requestOptions)
+                .body();
+    }
+
+    /**
+     * Lists a dataset's fields for building custom reports.
+     * <p>A report lists every field it includes in <code>fields</code>. Each field's <code>kind</code> says
+     * how it shapes the report:</p>
+     * <ul>
+     * <li>The report groups its rows by <code>SEGMENT</code> fields: it has one row per
+     * combination of their values and the time bucket. A saved report lists them
+     * as <code>breakdowns</code>.</li>
+     * <li><code>ATTRIBUTE</code> fields describe the dataset's entity, such as a campaign's name,
+     * and <code>METRIC</code> fields are values the report aggregates. Both add columns.</li>
+     * <li>A <code>TIME</code> field may be the report's <code>time_field</code>.</li>
+     * </ul>
+     * <p><code>incompatible_with</code> is symmetric. A field cannot be chosen when any field
+     * already chosen lists it, so a client can work out which fields remain
+     * available without calling the API again.</p>
+     */
+    public CustomReportFieldListEnvelope listCustomReportFields(
+            String connectionId, SchemasListCustomReportFieldsRequest request) {
+        return this.rawClient.listCustomReportFields(connectionId, request).body();
+    }
+
+    /**
+     * Lists a dataset's fields for building custom reports.
+     * <p>A report lists every field it includes in <code>fields</code>. Each field's <code>kind</code> says
+     * how it shapes the report:</p>
+     * <ul>
+     * <li>The report groups its rows by <code>SEGMENT</code> fields: it has one row per
+     * combination of their values and the time bucket. A saved report lists them
+     * as <code>breakdowns</code>.</li>
+     * <li><code>ATTRIBUTE</code> fields describe the dataset's entity, such as a campaign's name,
+     * and <code>METRIC</code> fields are values the report aggregates. Both add columns.</li>
+     * <li>A <code>TIME</code> field may be the report's <code>time_field</code>.</li>
+     * </ul>
+     * <p><code>incompatible_with</code> is symmetric. A field cannot be chosen when any field
+     * already chosen lists it, so a client can work out which fields remain
+     * available without calling the API again.</p>
+     */
+    public CustomReportFieldListEnvelope listCustomReportFields(
+            String connectionId, SchemasListCustomReportFieldsRequest request, RequestOptions requestOptions) {
+        return this.rawClient
+                .listCustomReportFields(connectionId, request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Checks a custom report definition against the connection's platform without saving it.
+     * <p>A definition the platform would reject returns <code>200</code> with <code>valid</code> set to
+     * <code>false</code> and the reasons in <code>errors</code>. Errors that are not about the definition,
+     * such as an unsupported connection, return the same status codes as
+     * <a href="../../../../../api-reference/schemas/create-custom-report">Create</a>.</p>
+     */
+    public CustomReportValidationEnvelope validateCustomReport(
+            String connectionId, ValidateCustomReportRequest request) {
+        return this.rawClient.validateCustomReport(connectionId, request).body();
+    }
+
+    /**
+     * Checks a custom report definition against the connection's platform without saving it.
+     * <p>A definition the platform would reject returns <code>200</code> with <code>valid</code> set to
+     * <code>false</code> and the reasons in <code>errors</code>. Errors that are not about the definition,
+     * such as an unsupported connection, return the same status codes as
+     * <a href="../../../../../api-reference/schemas/create-custom-report">Create</a>.</p>
+     */
+    public CustomReportValidationEnvelope validateCustomReport(
+            String connectionId, ValidateCustomReportRequest request, IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .validateCustomReport(connectionId, request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Returns one custom report on a connection.
+     */
+    public CustomReportEnvelope getCustomReport(String connectionId, String reportId) {
+        return this.rawClient.getCustomReport(connectionId, reportId).body();
+    }
+
+    /**
+     * Returns one custom report on a connection.
+     */
+    public CustomReportEnvelope getCustomReport(String connectionId, String reportId, RequestOptions requestOptions) {
+        return this.rawClient
+                .getCustomReport(connectionId, reportId, requestOptions)
+                .body();
+    }
+
+    /**
+     * Replaces a custom report's name, fields, and time field.
+     * <p>Send the whole definition; it replaces the saved one. Renaming a report keeps
+     * its <code>schema_id</code>. <code>dataset</code> must match the report's dataset or be omitted. The
+     * report's schema is refreshed after it is saved, so the next sync usually
+     * receives the new fields. If that refresh fails, the report is still saved and
+     * its schema is updated by the connection's next scheduled schema refresh.</p>
+     */
+    public CustomReportEnvelope updateCustomReport(
+            String connectionId, String reportId, UpdateCustomReportRequest request) {
+        return this.rawClient
+                .updateCustomReport(connectionId, reportId, request)
+                .body();
+    }
+
+    /**
+     * Replaces a custom report's name, fields, and time field.
+     * <p>Send the whole definition; it replaces the saved one. Renaming a report keeps
+     * its <code>schema_id</code>. <code>dataset</code> must match the report's dataset or be omitted. The
+     * report's schema is refreshed after it is saved, so the next sync usually
+     * receives the new fields. If that refresh fails, the report is still saved and
+     * its schema is updated by the connection's next scheduled schema refresh.</p>
+     */
+    public CustomReportEnvelope updateCustomReport(
+            String connectionId,
+            String reportId,
+            UpdateCustomReportRequest request,
+            IdempotentRequestOptions requestOptions) {
+        return this.rawClient
+                .updateCustomReport(connectionId, reportId, request, requestOptions)
+                .body();
+    }
+
+    /**
+     * Deletes a custom report and removes its schema from the connection.
+     */
+    public void removeCustomReport(String connectionId, String reportId) {
+        this.rawClient.removeCustomReport(connectionId, reportId).body();
+    }
+
+    /**
+     * Deletes a custom report and removes its schema from the connection.
+     */
+    public void removeCustomReport(String connectionId, String reportId, IdempotentRequestOptions requestOptions) {
+        this.rawClient
+                .removeCustomReport(connectionId, reportId, requestOptions)
+                .body();
     }
 
     /**

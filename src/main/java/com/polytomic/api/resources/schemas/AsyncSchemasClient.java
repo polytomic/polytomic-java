@@ -7,11 +7,20 @@ import com.polytomic.api.core.ClientOptions;
 import com.polytomic.api.core.IdempotentRequestOptions;
 import com.polytomic.api.core.PolytomicHttpResponse;
 import com.polytomic.api.core.RequestOptions;
+import com.polytomic.api.resources.schemas.requests.CreateCustomReportRequest;
 import com.polytomic.api.resources.schemas.requests.PatchSchemaFieldRequest;
+import com.polytomic.api.resources.schemas.requests.SchemasListCustomReportFieldsRequest;
 import com.polytomic.api.resources.schemas.requests.SetPrimaryKeysRequest;
+import com.polytomic.api.resources.schemas.requests.UpdateCustomReportRequest;
 import com.polytomic.api.resources.schemas.requests.UpsertSchemaFieldRequest;
+import com.polytomic.api.resources.schemas.requests.ValidateCustomReportRequest;
 import com.polytomic.api.types.BulkSyncSourceSchemaEnvelope;
 import com.polytomic.api.types.BulkSyncSourceStatusEnvelope;
+import com.polytomic.api.types.CustomReportDatasetListEnvelope;
+import com.polytomic.api.types.CustomReportEnvelope;
+import com.polytomic.api.types.CustomReportFieldListEnvelope;
+import com.polytomic.api.types.CustomReportListEnvelope;
+import com.polytomic.api.types.CustomReportValidationEnvelope;
 import com.polytomic.api.types.SchemaFieldResponseEnvelope;
 import com.polytomic.api.types.SchemaRecordsResponseEnvelope;
 import java.util.concurrent.CompletableFuture;
@@ -31,6 +40,345 @@ public class AsyncSchemasClient {
      */
     public AsyncRawSchemasClient withRawResponse() {
         return this.rawClient;
+    }
+
+    /**
+     * Lists the custom reports defined on a connection.
+     */
+    public CompletableFuture<CustomReportListEnvelope> listCustomReports(String connectionId) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportListEnvelope>> rawFuture =
+                this.rawClient.listCustomReports(connectionId);
+        CompletableFuture<CustomReportListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Lists the custom reports defined on a connection.
+     */
+    public CompletableFuture<CustomReportListEnvelope> listCustomReports(
+            String connectionId, RequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportListEnvelope>> rawFuture =
+                this.rawClient.listCustomReports(connectionId, requestOptions);
+        CompletableFuture<CustomReportListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Creates a custom report and lists it as a schema on the connection.
+     * <p>A saved report is listed as a schema on the connection, so a bulk sync selects
+     * it like any other schema. Its <code>schema_id</code> is derived from the report's name,
+     * such as <code>custom_report_daily_clicks</code> for &quot;Daily clicks&quot;, and destinations name
+     * its table after it. The name must contain at least one ASCII letter or digit to
+     * derive the ID from. When another report on the connection already has that ID,
+     * the new report gets the first free numbered ID, such as
+     * <code>custom_report_daily_clicks_2</code>. The ID never changes afterwards, even when the
+     * report is renamed. The dataset cannot change either; create a new report to
+     * change it.</p>
+     * <p>To build a definition:</p>
+     * <ol>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-datasets">List datasets</a>
+     * to choose a dataset and a time breakdown.</li>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-fields">List fields</a> for
+     * that dataset to choose its fields and a time field.</li>
+     * <li>Optionally call <a href="../../../../api-reference/schemas/validate-custom-report">Validate</a>
+     * to check the definition before saving it.</li>
+     * </ol>
+     * <p>Until the connection's schemas have been listed for the first time the request
+     * returns <code>409</code>; retry shortly.</p>
+     */
+    public CompletableFuture<CustomReportEnvelope> createCustomReport(
+            String connectionId, CreateCustomReportRequest request) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportEnvelope>> rawFuture =
+                this.rawClient.createCustomReport(connectionId, request);
+        CompletableFuture<CustomReportEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Creates a custom report and lists it as a schema on the connection.
+     * <p>A saved report is listed as a schema on the connection, so a bulk sync selects
+     * it like any other schema. Its <code>schema_id</code> is derived from the report's name,
+     * such as <code>custom_report_daily_clicks</code> for &quot;Daily clicks&quot;, and destinations name
+     * its table after it. The name must contain at least one ASCII letter or digit to
+     * derive the ID from. When another report on the connection already has that ID,
+     * the new report gets the first free numbered ID, such as
+     * <code>custom_report_daily_clicks_2</code>. The ID never changes afterwards, even when the
+     * report is renamed. The dataset cannot change either; create a new report to
+     * change it.</p>
+     * <p>To build a definition:</p>
+     * <ol>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-datasets">List datasets</a>
+     * to choose a dataset and a time breakdown.</li>
+     * <li>Call <a href="../../../../api-reference/schemas/list-custom-report-fields">List fields</a> for
+     * that dataset to choose its fields and a time field.</li>
+     * <li>Optionally call <a href="../../../../api-reference/schemas/validate-custom-report">Validate</a>
+     * to check the definition before saving it.</li>
+     * </ol>
+     * <p>Until the connection's schemas have been listed for the first time the request
+     * returns <code>409</code>; retry shortly.</p>
+     */
+    public CompletableFuture<CustomReportEnvelope> createCustomReport(
+            String connectionId, CreateCustomReportRequest request, IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportEnvelope>> rawFuture =
+                this.rawClient.createCustomReport(connectionId, request, requestOptions);
+        CompletableFuture<CustomReportEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Lists the datasets a custom report on the connection may be built on.
+     */
+    public CompletableFuture<CustomReportDatasetListEnvelope> listCustomReportDatasets(String connectionId) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportDatasetListEnvelope>> rawFuture =
+                this.rawClient.listCustomReportDatasets(connectionId);
+        CompletableFuture<CustomReportDatasetListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Lists the datasets a custom report on the connection may be built on.
+     */
+    public CompletableFuture<CustomReportDatasetListEnvelope> listCustomReportDatasets(
+            String connectionId, RequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportDatasetListEnvelope>> rawFuture =
+                this.rawClient.listCustomReportDatasets(connectionId, requestOptions);
+        CompletableFuture<CustomReportDatasetListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Lists a dataset's fields for building custom reports.
+     * <p>A report lists every field it includes in <code>fields</code>. Each field's <code>kind</code> says
+     * how it shapes the report:</p>
+     * <ul>
+     * <li>The report groups its rows by <code>SEGMENT</code> fields: it has one row per
+     * combination of their values and the time bucket. A saved report lists them
+     * as <code>breakdowns</code>.</li>
+     * <li><code>ATTRIBUTE</code> fields describe the dataset's entity, such as a campaign's name,
+     * and <code>METRIC</code> fields are values the report aggregates. Both add columns.</li>
+     * <li>A <code>TIME</code> field may be the report's <code>time_field</code>.</li>
+     * </ul>
+     * <p><code>incompatible_with</code> is symmetric. A field cannot be chosen when any field
+     * already chosen lists it, so a client can work out which fields remain
+     * available without calling the API again.</p>
+     */
+    public CompletableFuture<CustomReportFieldListEnvelope> listCustomReportFields(
+            String connectionId, SchemasListCustomReportFieldsRequest request) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportFieldListEnvelope>> rawFuture =
+                this.rawClient.listCustomReportFields(connectionId, request);
+        CompletableFuture<CustomReportFieldListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Lists a dataset's fields for building custom reports.
+     * <p>A report lists every field it includes in <code>fields</code>. Each field's <code>kind</code> says
+     * how it shapes the report:</p>
+     * <ul>
+     * <li>The report groups its rows by <code>SEGMENT</code> fields: it has one row per
+     * combination of their values and the time bucket. A saved report lists them
+     * as <code>breakdowns</code>.</li>
+     * <li><code>ATTRIBUTE</code> fields describe the dataset's entity, such as a campaign's name,
+     * and <code>METRIC</code> fields are values the report aggregates. Both add columns.</li>
+     * <li>A <code>TIME</code> field may be the report's <code>time_field</code>.</li>
+     * </ul>
+     * <p><code>incompatible_with</code> is symmetric. A field cannot be chosen when any field
+     * already chosen lists it, so a client can work out which fields remain
+     * available without calling the API again.</p>
+     */
+    public CompletableFuture<CustomReportFieldListEnvelope> listCustomReportFields(
+            String connectionId, SchemasListCustomReportFieldsRequest request, RequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportFieldListEnvelope>> rawFuture =
+                this.rawClient.listCustomReportFields(connectionId, request, requestOptions);
+        CompletableFuture<CustomReportFieldListEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Checks a custom report definition against the connection's platform without saving it.
+     * <p>A definition the platform would reject returns <code>200</code> with <code>valid</code> set to
+     * <code>false</code> and the reasons in <code>errors</code>. Errors that are not about the definition,
+     * such as an unsupported connection, return the same status codes as
+     * <a href="../../../../../api-reference/schemas/create-custom-report">Create</a>.</p>
+     */
+    public CompletableFuture<CustomReportValidationEnvelope> validateCustomReport(
+            String connectionId, ValidateCustomReportRequest request) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportValidationEnvelope>> rawFuture =
+                this.rawClient.validateCustomReport(connectionId, request);
+        CompletableFuture<CustomReportValidationEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Checks a custom report definition against the connection's platform without saving it.
+     * <p>A definition the platform would reject returns <code>200</code> with <code>valid</code> set to
+     * <code>false</code> and the reasons in <code>errors</code>. Errors that are not about the definition,
+     * such as an unsupported connection, return the same status codes as
+     * <a href="../../../../../api-reference/schemas/create-custom-report">Create</a>.</p>
+     */
+    public CompletableFuture<CustomReportValidationEnvelope> validateCustomReport(
+            String connectionId, ValidateCustomReportRequest request, IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportValidationEnvelope>> rawFuture =
+                this.rawClient.validateCustomReport(connectionId, request, requestOptions);
+        CompletableFuture<CustomReportValidationEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Returns one custom report on a connection.
+     */
+    public CompletableFuture<CustomReportEnvelope> getCustomReport(String connectionId, String reportId) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportEnvelope>> rawFuture =
+                this.rawClient.getCustomReport(connectionId, reportId);
+        CompletableFuture<CustomReportEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Returns one custom report on a connection.
+     */
+    public CompletableFuture<CustomReportEnvelope> getCustomReport(
+            String connectionId, String reportId, RequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportEnvelope>> rawFuture =
+                this.rawClient.getCustomReport(connectionId, reportId, requestOptions);
+        CompletableFuture<CustomReportEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Replaces a custom report's name, fields, and time field.
+     * <p>Send the whole definition; it replaces the saved one. Renaming a report keeps
+     * its <code>schema_id</code>. <code>dataset</code> must match the report's dataset or be omitted. The
+     * report's schema is refreshed after it is saved, so the next sync usually
+     * receives the new fields. If that refresh fails, the report is still saved and
+     * its schema is updated by the connection's next scheduled schema refresh.</p>
+     */
+    public CompletableFuture<CustomReportEnvelope> updateCustomReport(
+            String connectionId, String reportId, UpdateCustomReportRequest request) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportEnvelope>> rawFuture =
+                this.rawClient.updateCustomReport(connectionId, reportId, request);
+        CompletableFuture<CustomReportEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Replaces a custom report's name, fields, and time field.
+     * <p>Send the whole definition; it replaces the saved one. Renaming a report keeps
+     * its <code>schema_id</code>. <code>dataset</code> must match the report's dataset or be omitted. The
+     * report's schema is refreshed after it is saved, so the next sync usually
+     * receives the new fields. If that refresh fails, the report is still saved and
+     * its schema is updated by the connection's next scheduled schema refresh.</p>
+     */
+    public CompletableFuture<CustomReportEnvelope> updateCustomReport(
+            String connectionId,
+            String reportId,
+            UpdateCustomReportRequest request,
+            IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<CustomReportEnvelope>> rawFuture =
+                this.rawClient.updateCustomReport(connectionId, reportId, request, requestOptions);
+        CompletableFuture<CustomReportEnvelope> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Deletes a custom report and removes its schema from the connection.
+     */
+    public CompletableFuture<Void> removeCustomReport(String connectionId, String reportId) {
+        CompletableFuture<PolytomicHttpResponse<Void>> rawFuture =
+                this.rawClient.removeCustomReport(connectionId, reportId);
+        CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
+    }
+
+    /**
+     * Deletes a custom report and removes its schema from the connection.
+     */
+    public CompletableFuture<Void> removeCustomReport(
+            String connectionId, String reportId, IdempotentRequestOptions requestOptions) {
+        CompletableFuture<PolytomicHttpResponse<Void>> rawFuture =
+                this.rawClient.removeCustomReport(connectionId, reportId, requestOptions);
+        CompletableFuture<Void> future = rawFuture.thenApply(response -> response.body());
+        future.whenComplete((result_, throwable_) -> {
+            if (future.isCancelled()) {
+                rawFuture.cancel(true);
+            }
+        });
+        return future;
     }
 
     /**

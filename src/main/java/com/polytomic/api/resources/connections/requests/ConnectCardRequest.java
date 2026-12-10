@@ -25,6 +25,8 @@ import org.jetbrains.annotations.NotNull;
 public final class ConnectCardRequest {
     private final Optional<List<ConnectAccessLevel>> access;
 
+    private final Optional<Map<String, Object>> configuration;
+
     private final Optional<String> connection;
 
     private final Optional<Boolean> dark;
@@ -47,6 +49,7 @@ public final class ConnectCardRequest {
 
     private ConnectCardRequest(
             Optional<List<ConnectAccessLevel>> access,
+            Optional<Map<String, Object>> configuration,
             Optional<String> connection,
             Optional<Boolean> dark,
             String name,
@@ -58,6 +61,7 @@ public final class ConnectCardRequest {
             Optional<List<String>> whitelist,
             Map<String, Object> additionalProperties) {
         this.access = access;
+        this.configuration = configuration;
         this.connection = connection;
         this.dark = dark;
         this.name = name;
@@ -76,6 +80,14 @@ public final class ConnectCardRequest {
     @JsonProperty("access")
     public Optional<List<ConnectAccessLevel>> getAccess() {
         return access;
+    }
+
+    /**
+     * @return Partial, non-credential configuration for a new connection of exactly one type. The supplied fields are locked and hidden in Connect.
+     */
+    @JsonProperty("configuration")
+    public Optional<Map<String, Object>> getConfiguration() {
+        return configuration;
     }
 
     /**
@@ -163,6 +175,7 @@ public final class ConnectCardRequest {
 
     private boolean equalTo(ConnectCardRequest other) {
         return access.equals(other.access)
+                && configuration.equals(other.configuration)
                 && connection.equals(other.connection)
                 && dark.equals(other.dark)
                 && name.equals(other.name)
@@ -178,6 +191,7 @@ public final class ConnectCardRequest {
     public int hashCode() {
         return Objects.hash(
                 this.access,
+                this.configuration,
                 this.connection,
                 this.dark,
                 this.name,
@@ -220,6 +234,13 @@ public final class ConnectCardRequest {
         _FinalStage access(Optional<List<ConnectAccessLevel>> access);
 
         _FinalStage access(List<ConnectAccessLevel> access);
+
+        /**
+         * <p>Partial, non-credential configuration for a new connection of exactly one type. The supplied fields are locked and hidden in Connect.</p>
+         */
+        _FinalStage configuration(Optional<Map<String, Object>> configuration);
+
+        _FinalStage configuration(Map<String, Object> configuration);
 
         /**
          * <p>The id of an existing connection to update</p>
@@ -298,6 +319,8 @@ public final class ConnectCardRequest {
 
         private Optional<String> connection = Optional.empty();
 
+        private Optional<Map<String, Object>> configuration = Optional.empty();
+
         private Optional<List<ConnectAccessLevel>> access = Optional.empty();
 
         private Map<String, Object> additionalProperties = new HashMap<>();
@@ -307,6 +330,7 @@ public final class ConnectCardRequest {
         @java.lang.Override
         public Builder from(ConnectCardRequest other) {
             access(other.getAccess());
+            configuration(other.getConfiguration());
             connection(other.getConnection());
             dark(other.getDark());
             name(other.getName());
@@ -491,6 +515,26 @@ public final class ConnectCardRequest {
         }
 
         /**
+         * <p>Partial, non-credential configuration for a new connection of exactly one type. The supplied fields are locked and hidden in Connect.</p>
+         * @return Reference to {@code this} so that method calls can be chained together.
+         */
+        @java.lang.Override
+        public _FinalStage configuration(Map<String, Object> configuration) {
+            this.configuration = Optional.ofNullable(configuration);
+            return this;
+        }
+
+        /**
+         * <p>Partial, non-credential configuration for a new connection of exactly one type. The supplied fields are locked and hidden in Connect.</p>
+         */
+        @java.lang.Override
+        @JsonSetter(value = "configuration", nulls = Nulls.SKIP)
+        public _FinalStage configuration(Optional<Map<String, Object>> configuration) {
+            this.configuration = configuration;
+            return this;
+        }
+
+        /**
          * <p>Access levels the new connection requests: [&quot;read&quot;] for read-only access, or [&quot;read&quot;, &quot;write&quot;] for full access, the default. Only some connection types support read-only access.</p>
          * @return Reference to {@code this} so that method calls can be chained together.
          */
@@ -514,6 +558,7 @@ public final class ConnectCardRequest {
         public ConnectCardRequest build() {
             return new ConnectCardRequest(
                     access,
+                    configuration,
                     connection,
                     dark,
                     name,
@@ -529,6 +574,7 @@ public final class ConnectCardRequest {
         @JsonAnySetter
         private void putAdditionalPropertyFromJson(String key, Object value) {
             if (key.equalsIgnoreCase("access")
+                    || key.equalsIgnoreCase("configuration")
                     || key.equalsIgnoreCase("connection")
                     || key.equalsIgnoreCase("dark")
                     || key.equalsIgnoreCase("name")
